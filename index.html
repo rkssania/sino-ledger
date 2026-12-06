@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Учёт Sino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Раскладка: верхняя панель с вкладками, под ней рабочая область. Сводка = «что сделать сегодня» → цифры → таблицы. */
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --ink:#16181d; --muted:#707683; --line:#e3e5ea; --soft:#f4f5f7;
+  --accent:#1f2f4d; --accent-ink:#ffffff; --accent-soft:#eceff5;
+  --ok:#17794a; --ok-bg:#e1f3e8; --warn:#9a5b00; --warn-bg:#fdf0d3; --crit:#c20e0e; --crit-bg:#fde7e7; --info:#1d5db0; --info-bg:#e3edfb;
+  --font:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10151f; --surface:#182030; --ink:#e8ecf4; --muted:#93a0b8; --line:#2a3550; --soft:#1d2740;
+  --accent:#8fb0e8; --accent-ink:#0b1220; --accent-soft:#222b3d;
+  --ok:#5fd394; --ok-bg:#16352a; --warn:#f0b957; --warn-bg:#3a2e12; --crit:#ff7b7b; --crit-bg:#3e1b1f; --info:#7cb0ff; --info-bg:#1b2d4d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151f; --surface:#182030; --ink:#e8ecf4; --muted:#93a0b8; --line:#2a3550; --soft:#1d2740;
+  --accent:#8fb0e8; --accent-ink:#0b1220; --accent-soft:#222b3d;
+  --ok:#5fd394; --ok-bg:#16352a; --warn:#f0b957; --warn-bg:#3a2e12; --crit:#ff7b7b; --crit-bg:#3e1b1f; --info:#7cb0ff; --info-bg:#1b2d4d; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 var(--font);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px}
+.brand{font-weight:600;font-size:15px;letter-spacing:.02em}
+.brand small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:7px 12px;border-radius:4px;font-weight:500;color:var(--muted)}
+nav button:hover{background:var(--soft);color:var(--ink)}
+nav button.on{background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+nav .n{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--line);color:var(--ink);font-size:12px}
+nav button.on .n{background:var(--accent);color:var(--accent-ink)}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:6px 12px;font-weight:500;display:inline-block}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--line);background:var(--surface);border-radius:4px;color:var(--ink)}
+.ib:hover{border-color:var(--accent)}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.08);color:var(--accent-ink)}
+.btn.sm{padding:3px 10px;font-size:12px}
+.savestate{display:flex;align-items:center;padding:0 2px}
+.savestate i{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.savestate.p i{background:#e08a00}.savestate.err i{background:var(--crit)}.savestate.ro i{background:var(--muted)}
+body.ro td input,body.ro td select,body.ro .tg,body.ro .x,body.ro .upload,body.ro .acts,body.ro #bup{pointer-events:none;opacity:.55}
+main{max-width:1500px;margin:0 auto;padding:16px}
+h2{font-size:18px;font-weight:600;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px;text-align:left}
+.tile:hover{border-color:var(--accent)}
+.tile span{display:block;color:var(--muted);font-size:12px}
+.tile b{font-size:26px;line-height:1.15;font-weight:500}
+.tile.crit b{color:var(--crit)}
+.upload{display:flex;gap:12px;align-items:center;border:1px dashed var(--muted);background:var(--surface);border-radius:6px;padding:10px 14px;margin-bottom:12px;color:var(--muted)}
+.upload .t{flex:1;min-width:240px}
+.upload b{display:block;font-size:15px}
+.upload span{color:var(--muted)}
+.log{display:flex;flex-direction:column;gap:4px;margin:-4px 0 14px}
+.log div{padding:4px 10px;border-radius:4px;background:var(--soft);color:var(--ink);font-size:13px}
+.log div.w{background:var(--warn-bg);color:var(--warn)}
+.att{display:flex;flex-direction:column;gap:6px}
+.att div{display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:4px;background:var(--soft);border-left:3px solid var(--line)}
+.att div.w{border-left-color:#d98a00}.att div.c{border-left-color:var(--crit)}.att div.ok{border-left-color:var(--ok)}
+.att span{flex:1}
+.pill{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12px;font-weight:500;white-space:nowrap;background:var(--soft);color:var(--muted)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.crit{background:var(--crit-bg);color:var(--crit)}.pill.info{background:var(--info-bg);color:var(--info)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:5px 12px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.field{padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-height:calc(100vh - 200px)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{position:sticky;top:0;z-index:2;background:var(--accent);color:var(--accent-ink);padding:7px 8px;font-weight:500;font-size:12px;text-align:center;vertical-align:middle}
+td{border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+td.c{padding:6px 10px;text-align:center}
+td.l{padding:6px 10px}
+td input,td select{width:100%;min-width:70px;border:0;background:transparent;padding:7px 8px}
+td input.dt{width:104px;text-align:center}
+td input:focus,td select:focus{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px;border-radius:2px}
+td input.bad{outline:2px solid var(--crit);background:var(--crit-bg)}
+td.calc{background:var(--soft);text-align:center;padding:6px 10px;font-weight:600}
+tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+tr:hover td.calc{background:var(--soft)}
+.sticky1 th:first-child,.sticky1 td:first-child{position:sticky;left:0;z-index:3;background:var(--surface);border-right:1px solid var(--line)}
+.sticky1 th:first-child{background:var(--accent);z-index:4}
+.red{color:var(--crit)!important;font-weight:700}
+.x{border:0;background:none;color:var(--muted);padding:4px 8px;border-radius:6px}
+.x:hover{color:var(--crit);background:var(--crit-bg)}.x.arm{background:var(--crit);color:#fff}
+.train{background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-bottom:8px;overflow:hidden}
+.train>.hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;cursor:pointer}
+.train>.hd:hover{background:var(--soft)}
+.train .kp{font-size:18px;font-weight:700;min-width:62px}
+.train .ch{color:var(--muted);width:14px}
+.bar{height:6px;border-radius:3px;background:var(--line);width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar.r i{background:var(--crit)}
+.train .body{border-top:1px solid var(--line);overflow:auto;max-height:420px}
+.train .acts{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--soft);border-top:1px solid var(--line)}
+.train tr.gone td{color:var(--muted)}
+.tg{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:2px 10px;min-width:48px}
+.tg.on{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}
+.cap{font:700 18px/1.2 "Times New Roman",serif;text-align:center;padding:10px;caption-side:top}
+.stbl td{border:1px solid var(--line);padding:5px 10px}
+.stbl th{position:static}
+.stbl tr.m10 td{background:#fce4d633}.stbl tr.m11 td{background:#e2efda33}.stbl tr.m12 td{background:#ddebf733}
+textarea{width:100%;min-height:230px;font:13px/1.5 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink)}
+.hide{display:none!important}
+#legend{position:fixed;top:54px;right:12px;z-index:40;width:330px;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px;box-shadow:0 6px 24px #0002}
+#legend h3{margin:8px 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#legend h3:first-child{margin-top:0}
+#legend p{margin:4px 0;font-size:13px;line-height:1.5}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid var(--line);border-radius:3px;vertical-align:-2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+#ov{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--accent) 78%,transparent);color:#fff;display:none;align-items:center;justify-content:center;font-size:26px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1a2234;color:#fff;padding:10px 18px;border-radius:10px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media (max-width:640px){main{padding:10px}.tile b{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.grp{display:flex;gap:6px;flex-wrap:wrap}
+td.n input{text-align:right}
+.rng{display:flex;gap:8px;align-items:center}
+.rng input{width:80px;text-align:center}
+.warnrow td{background:var(--warn-bg)}
+.badrow td{background:var(--crit-bg)}
+th.sup{background:var(--accent)}
+
+/* ---- оформление v3 ---- */
+:root{--r:12px;--sh:0 1px 2px #1a23330d,0 4px 14px #1a23330a;--accent2:#3b5bdb;--bg:#f3f5f9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d121c}}
+body{background:radial-gradient(1200px 400px at 50% -120px,#dfe7fa 0,transparent 70%) no-repeat,var(--bg)}
+header{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 20px;gap:10px 22px}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:0;line-height:1.15}
+.brand::before{content:"";width:32px;height:32px;border-radius:9px;flex:none;background:linear-gradient(135deg,#1f2f4d,#3b5bdb);box-shadow:0 2px 8px #3b5bdb55;
+ -webkit-mask:none;position:relative}
+.brand small{font-size:11px;margin-top:1px}
+.brand>span{display:block}
+nav{display:flex;flex-wrap:wrap;gap:10px}
+.ng{display:flex;align-items:center;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px}
+.ng>i{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 9px 0 10px}
+nav button{border-radius:9px;padding:6px 12px;font-weight:500;transition:background .15s,color .15s,box-shadow .15s}
+nav button:hover{background:var(--surface);color:var(--ink)}
+nav button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px #1a233326,0 0 0 1px var(--line);font-weight:600}
+nav .n{background:var(--line);border-radius:8px;font-size:11px;padding:0 6px}
+nav button.on .n{background:var(--accent);color:var(--accent-ink)}
+.ib{border-radius:10px;width:36px;height:36px;box-shadow:var(--sh)}
+.ib.pri{background:linear-gradient(135deg,#1f2f4d,#3b5bdb);border:0}
+.btn{border-radius:9px;padding:7px 14px}
+.btn.pri{background:linear-gradient(135deg,#1f2f4d,#3b5bdb);border:0}
+main{padding:22px 20px 40px}
+h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
+.card,.tile,.train,.scroll,.upload{border-radius:var(--r);box-shadow:var(--sh);border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.card{padding:16px 18px;margin-bottom:16px}
+.card h3{font-size:11px;letter-spacing:.09em;margin-bottom:12px}
+.grid4{gap:14px;margin-bottom:18px}
+.tile{position:relative;padding:14px 18px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#3b5bdb,#1f2f4d)}
+.tile.crit::before{background:var(--crit)}
+.tile:hover{transform:translateY(-1px);box-shadow:0 6px 20px #1a233318}
+.tile span{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+.tile b{font-size:30px;font-weight:600;letter-spacing:-.02em}
+.scroll{overflow:auto}
+th{background:linear-gradient(180deg,#27395e,#1f2f4d);font-size:11.5px;font-weight:600;letter-spacing:.02em;padding:9px 10px}
+.scroll>table>thead th:first-child{border-top-left-radius:0}
+td{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+tbody tr:nth-child(even) td:not(.calc){background:color-mix(in srgb,var(--soft) 45%,transparent)}
+.pill{border-radius:999px;padding:2px 10px}
+.seg{border-radius:10px;padding:2px;background:var(--soft);gap:2px}
+.seg button{border-radius:8px;border:0!important}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px #1a233326;font-weight:600}
+.chip,.field{border-radius:9px}
+.field{background:var(--surface);box-shadow:var(--sh)}
+.stbl th{background:var(--accent)}
+.att div{border-radius:9px}
+#legend{border-radius:var(--r);padding:14px 18px}
+textarea{border-radius:var(--r)}
+.upload{border:1.5px dashed color-mix(in srgb,var(--accent2) 45%,var(--line));background:color-mix(in srgb,var(--accent2) 4%,var(--surface))}
+@media (max-width:760px){header{padding:8px 12px}.ng>i{display:none}nav{gap:6px;width:100%;order:3}.ng{flex:1;overflow:auto}}
+
+/* ---- шапка в два ряда ---- */
+header{row-gap:8px;padding:10px 20px 8px}
+.brand{order:1}.sp{order:2}
+#bup{order:3}#bh{order:4}#bx{order:5}.savestate{order:6}
+nav{order:7;flex:0 0 100%;width:100%;gap:12px;padding-top:8px;border-top:1px solid var(--line);margin-top:0}
+.ng{flex:0 1 auto}
+@media (max-width:760px){nav{order:7}}
+
+.mdl{position:fixed;inset:0;z-index:70;background:#10182899;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--surface);border-radius:14px;padding:20px 22px;max-width:760px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0006}
+.mbox h3{margin:0 0 14px;font-size:18px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px}
+.mbox textarea{font:13px/1.4 var(--font);padding:8px 10px;border-radius:8px}.mgrid label span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.mgrid input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+
+tr.band td{background:color-mix(in srgb,var(--accent2) 8%,var(--surface))!important;border-bottom:1px solid color-mix(in srgb,var(--accent2) 25%,var(--line))}
+tr.band td.calc{font-weight:600}
+td input[type=date]{width:100%;border:0;background:transparent;padding:7px 6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>Учёт Sino<small id="asof"></small></span></div>
+  <nav id="nav" aria-label="Разделы"></nav>
+  <span class="sp"></span>
+  <label class="ib pri" for="fi" id="bup" title="Загрузить выгрузки" aria-label="Загрузить выгрузки"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></label>
+  <input type="file" id="fi" multiple accept=".xlsx,.xls" class="hide">
+  <button class="ib" id="bh" title="Что означают цвета" aria-label="Что означают цвета" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+  <button class="ib" id="bx" title="Скачать Excel" aria-label="Скачать Excel"><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg></button>
+  <button class="ib" id="bj" title="Резервная копия (JSON)" aria-label="Резервная копия"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></button>
+  <label class="ib" for="fj" id="bij" title="Загрузить копию (JSON)" aria-label="Загрузить копию"><svg viewBox="0 0 24 24"><path d="M12 20V8M7 13l5-5 5 5M4 4h16"/></svg></label><input type="file" id="fj" accept=".json" class="hide">
+  <button class="ib" id="bo" title="Выйти" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg></button>
+  <span class="savestate" id="ss" title="Сохранено"><i></i></span>
+</header>
+<aside id="legend" class="hide" aria-label="Что означают цвета">
+  <h3>Цвета</h3>
+  <p><span class="pill crit">красный</span> простой дольше порога, недоотправка, нет документов</p>
+  <p><span class="pill warn">жёлтый</span> досмотр, уведомление, запрос подтверждения; поезд на станции</p>
+  <p><span class="pill ok">зелёный</span> выпуск, прибыл</p>
+  <p><span class="pill info">синий</span> заявка поезда, в пути по КНР</p>
+  <p><span class="pill">серый</span> нет данных, контейнер ушёл со станции</p>
+  <h3>Таблица «Статус отправок»</h3>
+  <p><i class="sw" style="background:#fce4d6"></i> заявка от октября <i class="sw" style="background:#e2efda"></i> от ноября <i class="sw" style="background:#ddebf7"></i> от декабря</p>
+  <h3>Точка в шапке</h3>
+  <p><i class="dot" style="background:var(--ok)"></i> синхронизировано <i class="dot" style="background:#e08a00"></i> запись <i class="dot" style="background:var(--crit)"></i> ошибка <i class="dot" style="background:var(--muted)"></i> просмотр</p>
+</aside>
+<main id="app"></main>
+<div id="ov">Отпустите файлы, чтобы загрузить</div>
+<div id="toast" role="status"></div>
+<script type="application/json" id="seed">{"rd": "", "crit": 40, "ts": 0, "reqs": [], "conts": [], "colsR": [], "colsC": [], "ledger": []}</script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="supa.js"></script>
+<script>
+"use strict";
+const SVG = t => { const w = document.createElement('span'); w.innerHTML = t; return w.firstChild; };
+const ICO = { get up() { return SVG('<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>'); }, get copy() { return SVG('<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1"/><path d="M5 15V5h10"/></svg>'); } };
+const S0 = JSON.parse(document.getElementById('seed').textContent);
+let S = { rd: S0.rd, crit: S0.crit, reqs: [], conts: [], colsR: [], colsC: [], ledger: [], codes: [], ls: false, rates: [], rs: false };
+let tab = 'sum', LOG = [];
+const F = { lg: 'client', lq: '', req: '', scope: 'on', kp: '', q: '', chip: '', view: 'train', open: new Set(), grp: 'main' };
+const $ = s => document.querySelector(s), app = $('#app');
+
+// ---------- общая база данных (реальное время) ----------
+let DB = null, USER = null, UID = '', RO = false, NAMES = {}, REMOTE = {}, PEND = {}, DELS = new Set(), GOT = {}, needRender = false, running = false, again = false, errShown = false, pendingN = 0;
+const clone = o => JSON.parse(JSON.stringify(o));
+const plain = o => { const r = {}; for (const k in o) if (k !== '_k') r[k] = o[k]; return r; };
+const docsOf = snap => Array.isArray(snap) ? snap : snap.docs ? snap.docs : (() => { const a = []; snap.forEach && snap.forEach(d => a.push(d)); return a; })();
+const idOf = d => d.id ?? d.key ?? (d.ref && d.ref.id);
+const dataOf = d => typeof d.data === 'function' ? d.data() : (d.data ?? d);
+const existsOf = d => typeof d.exists === 'function' ? d.exists() : (d.exists !== false && dataOf(d) != null);
+const ref = p => { const [c, i] = p.split('/'); return DB.collection(c).doc(i); };
+let tt; function say(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 3500); }
+function ss() {
+  const st = RO ? 'ro' : errShown ? 'err' : (pendingN > 0 || running) ? 'p' : 'ok', e = $('#ss');
+  e.className = 'savestate ' + st; e.title = { ro: 'Только просмотр', err: 'Не записано', p: 'Сохраняю…', ok: 'Синхронизировано' }[st];
+}
+const metaOf = () => ({ rd: S.rd, crit: S.crit, colsR: S.colsR, colsC: S.colsC, ls: S.ls, rs: S.rs });
+function localDocs() {
+  const m = new Map([['meta/main', clone(metaOf())]]); let ord = Math.max(-1, ...S.reqs.map(r => r.ord ?? -1));
+  S.reqs.forEach(r => { if (!r._k) r._k = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); if (r.ord == null) r.ord = ++ord; m.set('reqs/' + r._k, plain(r)); });
+  S.conts.forEach(c => { c._k = c.c; m.set('conts/' + c.c, plain(c)); });
+  let lo = Math.max(-1, ...S.ledger.map(r => r.ord ?? -1));
+  S.ledger.forEach(r => { if (!r._k) r._k = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); if (r.ord == null) r.ord = ++lo; m.set('ledger/' + r._k, plain(r)); });
+  S.codes.forEach(c => { c._k = c.c; m.set('codes/' + c.c, plain(c)); });
+  S.rates.forEach(r => { if (!r._k) r._k = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); m.set('rates/' + r._k, plain(r)); });
+  return m;
+}
+function jobs() {
+  const out = [];
+  for (const [p, o] of localDocs()) {
+    const rem = REMOTE[p], f = {};
+    for (const k in o) if (k !== 'by' && k !== 'at' && (!rem || JSON.stringify(o[k]) !== JSON.stringify(rem[k]))) f[k] = o[k];
+    if (!rem || Object.keys(f).length) out.push({ p, f, full: o, isNew: !rem });
+  }
+  for (const p of DELS) if (REMOTE[p]) out.push({ p, del: true });
+  return out;
+}
+async function doJob(j) {
+  if (j.del) { await ref(j.p).delete(); delete REMOTE[j.p]; DELS.delete(j.p); return; }
+  const at = Date.now(), f = { ...j.f, by: UID, at }, full = { ...j.full, by: UID, at };
+  try { if (j.isNew) await ref(j.p).set(full); else await ref(j.p).update(f); }
+  catch (e) { if (j.isNew) throw e; await ref(j.p).set(full); }
+  REMOTE[j.p] = clone(full); delete PEND[j.p];
+}
+function touch() { errShown = false; ss(); clearTimeout(touch.t); touch.t = setTimeout(flush, 500); }
+async function flush() {
+  if (!DB || RO || !GOT.all) return;
+  if (running) { again = true; return; }
+  running = true;
+  try {
+    do {
+      again = false; const js = jobs(); pendingN = js.length; ss(); let i = 0;
+      js.forEach(j => { if (j.f) PEND[j.p] = new Set(Object.keys(j.f)); });
+      await Promise.all([0, 1, 2, 3].map(async () => {
+        while (i < js.length) { const j = js[i++]; try { await doJob(j); } catch (e) { errShown = true; say('Не записано: ' + (e && e.message || 'нет прав или связи')); i = js.length; } pendingN = Math.max(0, pendingN - 1); ss(); }
+      }));
+    } while (again && !errShown);
+  } finally { running = false; pendingN = 0; ss(); }
+}
+function mergeList(arr, snap, coll) {
+  const inc = docsOf(snap).filter(existsOf), seen = new Set(), by = new Map(arr.map(o => [o._k, o])); let changed = false;
+  for (const d of inc) {
+    const k = idOf(d), data = dataOf(d), p = coll + '/' + k; if (DELS.has(p)) continue; seen.add(k); REMOTE[p] = clone(data);
+    let o = by.get(k); if (!o) { o = { _k: k }; arr.push(o); by.set(k, o); changed = true; }
+    for (const f in data) {
+      if (PEND[p] && PEND[p].has(f)) continue;
+      if (f === 'by' || f === 'at') { o[f] = data[f]; continue; }
+      if (JSON.stringify(o[f]) !== JSON.stringify(data[f])) { o[f] = data[f]; changed = true; }
+    }
+  }
+  for (let i = arr.length - 1; i >= 0; i--) { const o = arr[i], p = coll + '/' + o._k; if (o._k && !seen.has(o._k) && REMOTE[p]) { delete REMOTE[p]; arr.splice(i, 1); changed = true; } }
+  return changed;
+}
+function onMeta(snap) {
+  GOT.meta = true; GOT.metaExists = existsOf(snap); let ch = false;
+  if (GOT.metaExists) { const d = dataOf(snap); REMOTE['meta/main'] = clone(d);
+    for (const f of ['rd', 'crit', 'colsR', 'colsC', 'ls', 'rs']) { if (d[f] === undefined || (PEND['meta/main'] && PEND['meta/main'].has(f))) continue; if (JSON.stringify(S[f]) !== JSON.stringify(d[f])) { S[f] = d[f]; ch = true; } } }
+  afterSnap(ch);
+}
+function afterSnap(changed) {
+  if (!(GOT.meta && GOT.reqs && GOT.conts && GOT.ledger && GOT.codes && GOT.rates)) return;
+  S.reqs.sort((a, b) => (a.ord ?? 1e9) - (b.ord ?? 1e9)); S.ledger.sort((a, b) => (a.ord ?? 1e9) - (b.ord ?? 1e9));
+  let first = false;
+  if (!GOT.all) { GOT.all = true; first = true; if (!GOT.metaExists && !S.reqs.length && !S.conts.length) seed(); else if (!S.ls && !S.ledger.length && !RO) { S.ledger = S0.ledger.map(r => clone(r)); S.ls = true; say('Загружаю лицевую карту…'); touch(); }
+    if (!RO && !S.rs && !S.rates.length) { S.rates = seedRates(); S.rs = true; touch(); }
+    resolveNames(); }
+  if (first) go('sum'); else if (changed) { resolveNames(); refresh(); }
+  ss();
+}
+function seed() {
+  if (RO) { say('База пока пуста. Её должен заполнить редактор.'); return; }
+  S.rd = S0.rd; S.crit = S0.crit; S.colsR = clone(S0.colsR); S.colsC = clone(S0.colsC);
+  S.reqs = S0.reqs.map((r, i) => ({ ...clone(r), ord: i })); S.conts = S0.conts.map(clone); S.ledger = S0.ledger.map(r => clone(r)); S.ls = true; S.rates = seedRates(); S.rs = true;
+  say('Записываю начальные данные в базу…'); touch();
+}
+function refresh() {
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('main') && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) { needRender = true; return; }
+  rr();
+}
+document.addEventListener('focusout', () => { if (!needRender) return; setTimeout(() => { const a = document.activeElement; if (!(a && a.closest && a.closest('main') && /INPUT|SELECT/.test(a.tagName))) { needRender = false; rr(); } }, 60); });
+async function resolveNames() {
+  if (!USER || !USER.profiles) return;
+  const ids = [...new Set([...S.reqs, ...S.conts].map(o => o.by).filter(x => x && !(x in NAMES)))]; if (!ids.length) return;
+  ids.forEach(i => NAMES[i] = '');
+  try { const ps = await USER.profiles(ids); let ch = false; ids.forEach(i => { const n = ps && ps[i] && ps[i].name || ''; if (n) { NAMES[i] = n; ch = true; } }); if (ch) refresh(); } catch (e) {}
+}
+function who(o) {
+  const d = o.at ? new Date(o.at) : null, t = d ? String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+  return el('td', { class: 'c', style: 'color:var(--muted);font-size:12px' }, ((NAMES[o.by] || '') + ' ' + t).trim());
+}
+function delReq(r) { if (r._k) DELS.add('reqs/' + r._k); S.reqs.splice(S.reqs.indexOf(r), 1); touch(); go('req'); }
+function offline(msg) {
+  S = { rd: S0.rd, crit: S0.crit, reqs: clone(S0.reqs), conts: clone(S0.conts), colsR: [], colsC: [], ledger: clone(S0.ledger), codes: [], ls: true, rates: seedRates(), rs: true }; RO = true; document.body.classList.add('ro');
+  say(msg || 'База недоступна: показана копия данных только для просмотра'); GOT.all = true; go('sum');
+}
+async function boot() {
+  app.textContent = 'Загрузка…';
+  try { USER = await claude.use('user'); } catch (e) {}
+  try { DB = await claude.use('db'); } catch (e) {}
+  if (USER) { try { UID = await USER.id(); } catch (e) {} try { RO = (USER.can ? await USER.can('data.write') : null) === false; } catch (e) {} }
+  document.body.classList.toggle('ro', RO);
+  if (!DB) { offline(); return; }
+  const timer = setTimeout(() => { if (!GOT.all) offline('Нет связи с базой: показана копия только для просмотра'); }, 10000);
+  const err = e => say('База: ' + (e && e.message || 'ошибка чтения'));
+  try {
+    DB.doc ? DB.doc('meta/main').onSnapshot(onMeta, err) : DB.collection('meta').doc('main').onSnapshot(onMeta, err);
+    DB.collection('reqs').onSnapshot(s => { GOT.reqs = true; afterSnap(mergeList(S.reqs, s, 'reqs')); clearTimeout(timer); }, err);
+    DB.collection('conts').onSnapshot(s => { GOT.conts = true; afterSnap(mergeList(S.conts, s, 'conts')); }, err);
+    DB.collection('ledger').onSnapshot(s => { GOT.ledger = true; afterSnap(mergeList(S.ledger, s, 'ledger')); }, err);
+    DB.collection('assets').onSnapshot(s => { docsOf(s).forEach(d => { const k = idOf(d), v = (dataOf(d) || {}).b64 || ''; if (k === 'logo') IMG_LOGO = v; if (k === 'stamp') IMG_STAMP = v; }); }, err);
+    DB.collection('rates').onSnapshot(s => { GOT.rates = true; afterSnap(mergeList(S.rates, s, 'rates')); }, err);
+    DB.collection('codes').onSnapshot(s => { GOT.codes = true; afterSnap(mergeList(S.codes, s, 'codes')); }, err);
+  } catch (e) { offline('Не удалось подключиться к базе'); }
+}
+
+// ---------- даты и числа ----------
+const iso = d => d.toISOString().slice(0, 10), today = () => iso(new Date());
+const P = s => new Date(s + 'T00:00:00Z');
+const fmt = s => s ? s.slice(8) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : '';
+const fmt2 = s => s ? s.slice(8) + '.' + s.slice(5, 7) + '.' + s.slice(2, 4) : '';
+const dd = (a, b) => Math.round((P(b) - P(a)) / 864e5);
+function toIso(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'number') return iso(new Date(Math.round((v - 25569) * 864e5)));
+  const s = String(v); let m = s.match(/^\s*(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);
+  if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  return '';
+}
+const nz = v => v === '' || v == null ? '' : Number(v);
+const N = s => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase(), NC = s => String(s ?? '').replace(/\s+/g, '').toUpperCase();
+const kpn = v => { const m = String(v ?? '').match(/\d+/); return m ? +m[0] : ''; };
+
+// ---------- расчёты ----------
+const onSt = () => S.conts.filter(c => !c.dep);
+const lab = st => /увед/.test(st) ? 'увед' : /досмотр/.test(st) ? 'досмотр' : /подтвердить/.test(st) ? 'подтв.жд' : null;
+const reqOf = kp => kp === '' ? null : S.reqs.find(r => r.kp !== '' && +r.kp === +kp);
+const cdays = c => c.arr ? (c.dep ? dd(c.arr, c.dep) : dd(c.arr, S.rd)) : '';
+const inKnr = s => /^\s*по\s+кнр/i.test(s || '');
+const over = () => S.reqs.reduce((s, r) => s + (r.plan !== '' && r.fact !== '' ? r.plan - r.fact : 0), 0);
+function groupBy(list) {
+  const g = new Map();
+  for (const c of list) { const k = c.kp === '' ? 'x' : +c.kp; if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
+  return [...g].map(([k, a]) => {
+    const arrs = a.map(c => c.arr).filter(Boolean).sort(), notes = {};
+    a.forEach(c => { const l = lab(c.st); if (l) notes[l] = (notes[l] || 0) + 1; });
+    const days = a.reduce((m, c) => Math.max(m, cdays(c) === '' ? 0 : cdays(c)), 0);
+    return { kp: k === 'x' ? '' : k, a, cnt: a.length, date: arrs[0] || '', days: arrs.length ? days : '', notes, noteTxt: Object.entries(notes).map(([k, v]) => `${k}-${v} ктк`).join(', ') };
+  }).sort((x, y) => (x.kp === '') - (y.kp === '') || x.kp - y.kp);
+}
+const groups = () => groupBy(onSt());
+const wayRows = gs => { const have = new Set(gs.map(g => g.kp)); return S.reqs.filter(r => inKnr(r.status) && r.kp !== '' && !have.has(+r.kp) && r.fact !== '').map(r => ({ kp: +r.kp, cnt: +r.fact })); };
+const wayTotal = () => S.reqs.filter(r => inKnr(r.status) && r.fact !== '').reduce((s, r) => s + +r.fact, 0);
+function updStatuses() {
+  const by = {}; groups().forEach(g => by[g.kp] = g); const seen = new Set(S.conts.map(c => c.kp));
+  for (const r of S.reqs) {
+    if (r.kp === '') continue; const g = by[+r.kp];
+    if (g) r.status = g.cnt === 1 ? g.a[0].c + '-Алтынколь' : 'ст Алтынколь- ' + fmt2(g.date) + 'г';
+    else if (seen.has(+r.kp)) r.status = 'Прибыл';
+  }
+}
+const stCls = s => /^\s*прибыл/i.test(s) ? 'ok' : /алтынколь/i.test(s) ? 'warn' : /кнр/i.test(s) ? 'info' : '';
+const relCls = s => /выпуск/.test(s) ? 'ok' : /увед/.test(s) ? 'crit' : /досмотр|подтвердить/.test(s) ? 'warn' : '';
+
+// ---------- построение элементов ----------
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v); }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(k));
+  return e;
+}
+const pill = (t, c = '') => el('span', { class: 'pill ' + c }, t);
+let afterEdit = () => {};
+function rr() { const y = scrollY; go(tab); scrollTo(0, y); }
+function textIn(obj, key, type) {
+  const i = el('input', { type: type === 'num' ? 'number' : 'text', step: type === 'num' ? 'any' : false }); i.value = obj[key] ?? '';
+  i.addEventListener('input', () => { obj[key] = type === 'num' ? nz(i.value) : i.value; touch(); afterEdit(); }); return i;
+}
+function dateIn(obj, key, after) {
+  const i = el('input', { type: 'text', class: 'dt', placeholder: 'дд.мм.гггг', inputmode: 'numeric', 'aria-label': 'Дата' }); i.value = fmt(obj[key]);
+  i.addEventListener('change', () => {
+    const v = i.value.trim();
+    if (!v) obj[key] = '';
+    else { const x = toIso(v); if (!x || isNaN(Date.parse(x))) { i.classList.add('bad'); say('Дата не распознана. Введите так: 25.11.2026'); return; } obj[key] = x; i.value = fmt(x); }
+    i.classList.remove('bad'); touch(); afterEdit(); after && setTimeout(refresh, 150);
+  }); return i;
+}
+function toggle(c, key, dateKey) {
+  const b = el('button', { class: 'tg' + (c[key] === 'Да' ? ' on' : ''), title: 'Нажмите, чтобы отметить' }, c[key] === 'Да' ? '✓ Да' : '—');
+  b.addEventListener('click', e => { e.stopPropagation(); c[key] = c[key] === 'Да' ? '' : 'Да'; if (dateKey) c[dateKey] = c[key] === 'Да' ? (c[dateKey] || today()) : ''; touch(); rr(); }); return b;
+}
+function xbtn(fn) { const b = el('button', { class: 'x', title: 'Удалить: нажмите дважды' }, '✕'); b.addEventListener('click', () => { if (b.classList.contains('arm')) fn(); else { b.classList.add('arm'); b.textContent = 'Удалить?'; setTimeout(() => { b.classList.remove('arm'); b.textContent = '✕'; }, 2500); } }); return b; }
+document.addEventListener('keydown', e => {   // Enter переходит на ячейку ниже
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type === 'file') return;
+  const td = e.target.closest('td'); if (!td) return; const tr = td.parentElement, i = [...tr.children].indexOf(td), nx = tr.nextElementSibling;
+  const t = nx && nx.children[i] && nx.children[i].querySelector('input,select'); if (t) { e.preventDefault(); t.focus(); t.select && t.select(); }
+});
+
+// ---------- импорт ----------
+const rowsOf = wb => XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+function parseFile(buf) {
+  const wb = XLSX.read(buf, { type: 'array' }), rows = rowsOf(wb), hi = rows.slice(0, 15).findIndex(r => r.some(c => N(c).includes('контейнер')));
+  if (hi < 0) return null;
+  const h = rows[hi].map(N), ix = k => h.findIndex(x => x.includes(k)), ex = k => h.findIndex(x => x === k), body = rows.slice(hi + 1).filter(r => NC(r[ix('контейнер')]));
+  const rc = ex('выпуск') >= 0 ? ex('выпуск') : ix('выпуск');
+  if (h.some(x => x.endsWith('кп')) && h.some(x => x.includes('дни'))) {
+    const kc = h.findIndex(x => x.endsWith('кп'));
+    return { type: 'disl', rd: toIso(rows[0][7]), rows: body.map(r => ({ c: NC(r[ix('контейнер')]), op: toIso(r[ix('дата')]), kp: kpn(r[kc]), st: rc >= 0 ? N(r[rc]) : '' })) };
+  }
+  if (h.some(x => x.startsWith('станция'))) return { type: 'rel', title: wb.SheetNames[0], rows: body.map(r => ({ c: NC(r[ix('контейнер')]), st: N(r[rc]) })) };
+  return null;
+}
+async function importFiles(files) {
+  files = files.filter(f => /\.xlsx?$/i.test(f.name)); if (!files.length) { say('Нужны файлы Excel (.xlsx)'); return; }
+  if (typeof XLSX === 'undefined') { say('Не загрузилась библиотека чтения Excel. Проверьте интернет.'); return; }
+  let disl = null, rel = null; const out = [];
+  for (const f of files) {
+    try { const p = parseFile(await f.arrayBuffer()); if (!p) out.push(['w', 'Не распознан: ' + f.name]); else if (p.type === 'disl') disl = p; else rel = p; }
+    catch (e) { out.push(['w', 'Не прочитан: ' + f.name]); }
+  }
+  if (!disl) out.push(['w', 'Нет справки по дислокации (колонки «№ КП», «Дни без движения»)']);
+  else {
+    const rm = new Map(); if (rel) rel.rows.sort((a, b) => !a.st - !b.st).forEach(r => rm.has(r.c) || rm.set(r.c, r.st));
+    const rd = disl.rd || today(); if (S.rd && rd < S.rd) out.push(['w', `Справка от ${fmt(rd)} старше учёта (${fmt(S.rd)})`]);
+    S.rd = rd; let nn = 0, gone = 0, conf = 0; const idx = new Map(S.conts.map(c => [c.c, c])), seen = new Set(), cl = x => /выпуск/.test(x) ? 'rel' : x;
+    for (const r of disl.rows) {
+      seen.add(r.c); const rs = rm.get(r.c), fin = rs || r.st, src = rs ? 'файл выпуска' : r.st ? 'справка' : '';
+      if (rs && r.st && cl(rs) !== cl(r.st)) conf++;
+      const c = idx.get(r.c);
+      if (!c) { S.conts.push({ c: r.c, kp: r.kp, arr: r.op, dep: '', st: fin, src, doc: '', docd: '', told: '', note: '' }); nn++; }
+      else { if (r.kp !== '') c.kp = r.kp; c.st = fin; c.src = src; c.dep = ''; c.arr = c.arr || r.op; }
+    }
+    S.conts.forEach(c => { if (!seen.has(c.c) && !c.dep) { c.dep = rd; gone++; } });
+    updStatuses(); touch();
+    out.unshift(['ok', `${fmt(rd)}: на станции ${disl.rows.length}, новых ${nn}, ушло ${gone}`]);
+    out.splice(1, 0, rel ? ['ok', `Выпуск «${rel.title}»: ${rel.rows.length}`] : ['w', 'Без файла выпуска: статусы из справки']);
+    if (conf) out.push(['w', `Расхождение статусов: ${conf} ктк (взят файл выпуска)`]);
+  }
+  LOG = out; go('sum'); scrollTo(0, 0);
+}
+$('#fi').addEventListener('change', e => { importFiles([...e.target.files]); e.target.value = ''; });
+let dragN = 0;
+addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragN++; $('#ov').style.display = 'flex'; } });
+addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('#ov').style.display = 'none'; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#ov').style.display = 'none'; importFiles([...e.dataTransfer.files]); });
+
+// ---------- вкладка СВОДКА ----------
+function openCont(scope, kp, chip) { F.scope = scope; F.kp = kp; F.chip = chip; F.q = ''; if (kp) F.open.add(+kp); go('cont'); scrollTo(0, 0); }
+function attention() {
+  const A = [], gs = groups(), st = onSt(), age = S.rd ? dd(S.rd, today()) : 0;
+  if (age > 1) A.push(['w', `Данные от ${fmt(S.rd)}, сегодня ${fmt(today())}`, null]);
+  gs.filter(g => g.days > S.crit).forEach(g => A.push(['c', `${g.kp} кп: ${g.days} сут, ${g.cnt} ктк`, () => openCont('on', String(g.kp), '')]));
+  const ins = st.filter(c => lab(c.st)).length; if (ins) A.push(['w', `Досмотр, уведомления: ${ins}`, () => openCont('on', '', 'insp')]);
+  const rel = st.filter(c => /выпуск/.test(c.st) && c.doc !== 'Да').length; if (rel) A.push(['', `Выпущено, без док-тов: ${rel}`, () => openCont('on', '', 'nodoc')]);
+  const nd = S.conts.filter(c => c.dep && c.doc !== 'Да').length; if (nd) A.push(['w', `Ушли без док-тов: ${nd}`, () => openCont('gone', '', 'nodoc')]);
+  if (over() > 0) A.push(['', `Переплата: ${over()} ктк`, () => { go('req'); scrollTo(0, 0); }]);
+  if (!A.length) A.push(['ok', 'Замечаний нет', null]);
+  return A;
+}
+function summaryText() {
+  const gs = groups(), tot = gs.reduce((s, g) => s + g.cnt, 0), wt = wayTotal();
+  const L = [`📊 Алтынколь ${fmt2(S.rd)}г`, `Всего на ст. Алтынколь: ${tot} ктк`, ''];
+  gs.forEach(g => L.push(`• ${g.kp === '' ? 'б/н' : g.kp + ' кп'} — ${g.cnt} ктк, ${g.days} сут${g.days > S.crit ? ' ⚠️' : ''}${g.noteTxt ? ' (' + g.noteTxt + ')' : ''}`));
+  const k = S.reqs.filter(r => inKnr(r.status)); if (k.length) L.push('', '🚆 В пути по КНР:', ...k.map(r => `• ${r.id} → ${r.dest}: ${r.fact} ктк, ${r.status}`));
+  L.push('', `Итого в пути + Алтынколь: ${tot + wt} ктк`);
+  const gone = S.conts.filter(c => c.dep === S.rd).length; if (gone) L.push('', `✅ Ушли с Алтынколя: ${gone} ктк, сообщить клиентам`);
+  L.push('', `📄 ТД+накладная: не получены по ${S.conts.filter(c => c.dep && c.doc !== 'Да').length} ушедшим ктк`, `💰 Накопленная переплата: ${over()} ктк`);
+  return L.join('\n');
+}
+const MF = { 10: 'm10', 11: 'm11', 12: 'm12' };
+function renderSum() {
+  const gs = groups(), tot = gs.reduce((s, g) => s + g.cnt, 0), wt = wayTotal(), nd = S.conts.filter(c => c.dep && c.doc !== 'Да').length;
+  app.append(el('h2', {}, 'Сводка'));
+  const fi = el('input', { type: 'file', multiple: true, accept: '.xlsx,.xls', class: 'hide', id: 'fi2', onchange: e => { importFiles([...e.target.files]); } });
+  app.append(el('div', { class: 'upload' }, el('div', { class: 't' }, 'Перетащите справку и файл выпуска'), el('label', { class: 'ib', for: 'fi2', title: 'Выбрать файлы', 'aria-label': 'Выбрать файлы' }, ICO.up), fi));
+  if (LOG.length) app.append(el('div', { class: 'log' }, LOG.map(l => el('div', { class: l[0] === 'w' ? 'w' : '' }, (l[0] === 'w' ? '⚠ ' : '✓ ') + l[1]))));
+  const tile = (lbl, v, cls, fn) => el('button', { class: 'tile ' + cls, onclick: fn }, el('span', {}, lbl), el('b', {}, v));
+  app.append(el('div', { class: 'grid4' },
+    tile('На станции', tot, '', () => openCont('on', '', '')),
+    tile('В пути + станция', tot + wt, '', () => { go('req'); scrollTo(0, 0); }),
+    tile('Переплата', over(), over() > 0 ? 'warn' : '', () => { go('req'); scrollTo(0, 0); }),
+    tile('Ушли без док-тов', nd, nd ? 'crit' : '', () => openCont('gone', '', 'nodoc'))));
+  const att = el('div', { class: 'att' }, attention().map(([c, t, fn]) => el('div', { class: c }, el('span', {}, t), fn && el('button', { class: 'ib', style: 'width:28px;height:28px', onclick: fn, title: 'Открыть', 'aria-label': 'Открыть' }, '›'))));
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Внимание'), att));
+  const ta = el('textarea', { id: 'tx', 'aria-label': 'Текст сообщения' }); ta.value = summaryText();
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Сообщение'), ta,
+    el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'ib pri', title: 'Скопировать', 'aria-label': 'Скопировать', onclick: () => { ta.select(); let ok = false; try { navigator.clipboard.writeText(ta.value).then(() => say('Скопировано')).catch(() => say('Выделено: Ctrl+C')); ok = true; } catch (e) {} if (!ok) say('Выделено: Ctrl+C'); } }, ICO.copy),
+      el('label', {}, dateIn(S, 'rd', () => rr())), el('label', { title: 'Красный при простое больше, сут' }, '⚠ ', el('input', { class: 'field', type: 'number', style: 'width:60px', value: S.crit, onchange: e => { S.crit = +e.target.value || 0; touch(); rr(); } }), ' сут'))));
+  const t1 = el('table', { class: 'stbl' }, el('caption', { class: 'cap' }, `Статус отправок контейнерных поездов  ${fmt2(S.rd)}г`),
+    el('thead', {}, el('tr', {}, ...['№ Заявки', 'Дата отправления со станции отправления КНР', 'Станция назначения', 'План ктк', 'Факт ктк', 'Статус', 'Дата заявки'].map(h => el('th', {}, h)))));
+  const b1 = el('tbody');
+  S.reqs.forEach(r => { const note = ((r.dz ? 'дата заявки ' + fmt2(r.dz) : '') + (r.note ? ' ' + r.note : '')).trim();
+    b1.append(el('tr', { class: MF[r.dz && r.dz.startsWith('2026') ? +r.dz.slice(5, 7) : 0] || '' }, el('td', {}, r.id), el('td', { class: 'c' }, fmt(r.ds)), el('td', { class: 'c' }, r.dest), el('td', { class: 'c' }, r.plan), el('td', { class: 'c' }, r.fact),
+      el('td', {}, /^[A-Z]{4}\d{7}-/.test(r.status) ? el('span', { class: 'red' }, r.status) : r.status), el('td', {}, note))); });
+  t1.append(b1);
+  const t2 = el('table', { class: 'stbl', style: 'min-width:560px' }, el('thead', {}, el('tr', {}, ...['№ кп', 'Кол-во ктк', 'Дата', 'Сут на ст Алтынколь', 'Примечание'].map(h => el('th', {}, h)))));
+  const b2 = el('tbody');
+  gs.forEach(g => { const red = g.days > S.crit; b2.append(el('tr', { class: red ? 'red' : '' }, el('td', { class: 'c' }, g.kp === '' ? 'б/н' : g.kp + ' кп'), el('td', { class: 'c' }, g.cnt), el('td', { class: 'c' }, fmt(g.date)), el('td', { class: 'c' }, g.days), el('td', {}, g.noteTxt))); });
+  wayRows(gs).forEach(x => b2.append(el('tr', {}, el('td', { class: 'c' }, x.kp + ' кп'), el('td', { class: 'c' }, x.cnt), el('td', { class: 'c', colspan: 3 }, 'должен зайти'))));
+  b2.append(el('tr', { style: 'font-weight:700' }, el('td', {}, 'Итого ктк на ст Алтынколь'), el('td', { class: 'c' }, tot), el('td', { colspan: 3 })));
+  b2.append(el('tr', { style: 'font-weight:700' }, el('td', {}, 'Итого ктк в пути+ ст Алтынколь'), el('td', { class: 'c' }, tot + wt), el('td', { colspan: 3, class: 'c', style: 'font-weight:400' }, 'ст Алтынколь+ по терр КНР')));
+  t2.append(b2);
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Поезда на станции'), el('div', { style: 'overflow:auto' }, t2)),
+    el('div', { class: 'card' }, el('h3', {}, 'Статус отправок'), el('div', { style: 'overflow:auto' }, t1)));
+}
+
+// ---------- вкладка ЗАЯВКИ ----------
+const RC = [  // [ключ, тип, заголовок, группы]
+  ['id', 'text', '№ заявки', 'main money docs'], ['dz', 'date', 'Дата заявки', 'main'], ['ds', 'date', 'Отправка из КНР', 'main'], ['dest', 'text', 'Станция назначения', 'main'],
+  ['kp', 'num', '№ КП', 'main'], ['plan', 'num', 'План (оплачено), ктк', 'main money'], ['fact', 'num', 'Факт отправлено, ктк', 'main money'],
+  ['#under', 'calc', 'Недо-отправка', 'main money'], ['#cum', 'calc', 'Накоплено', 'main money'], ['status', 'status', 'Статус', 'main docs'], ['note', 'text', 'Примечание', 'main'],
+  ['inv', 'text', '№ счёта клиенту', 'money'], ['ktz', 'text', 'Счёт КТЖ №', 'money'], ['payc', 'date', 'Оплата клиента', 'money'], ['paye', 'date', 'Оплачено Экспрессу', 'money'],
+  ['usd', 'num', 'Закрыто клиенту, USD', 'money'], ['kzt', 'num', 'Закрыто Экспрессу, тенге', 'money'],
+  ['instr', 'date', 'Инструкция выдана', 'docs'], ['#docs', 'calc', 'Док-ты получены', 'docs'], ['arrd', 'date', 'Прибыл на ст. назн.', 'docs']];
+const GRP = [['main', 'Основное'], ['money', 'Деньги'], ['docs', 'Документы'], ['all', 'Все']];
+function renderReq() {
+  app.append(el('h2', {}, 'Заявки'));
+  const seg = el('div', { class: 'seg' }, GRP.map(([k, n]) => el('button', { class: F.grp === k ? 'on' : '', onclick: () => { F.grp = k; go('req'); } }, n)));
+  const cols = RC.filter(c => F.grp === 'all' || c[3].split(' ').includes(F.grp)), cust = F.grp === 'all' || F.grp === 'main' ? S.colsR : [];
+  const tot = el('b', { style: 'font-size:20px;color:var(--crit)' });
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, seg, el('span', { title: 'Накопленная переплата, ктк' }, 'Переплата ', tot), el('span', { style: 'flex:1' }),
+    el('button', { class: 'btn', title: 'Обновить статусы по справке', onclick: () => { updStatuses(); touch(); go('req'); say('Статусы обновлены'); } }, 'Статусы'),
+    el('button', { class: 'btn pri', onclick: () => { const n = Math.max(0, ...S.reqs.map(r => parseInt(r.id) || 0)) + 1; S.reqs.push({ id: n + ' Sino', dz: '', ds: '', dest: '', kp: '', plan: '', fact: '', status: '', note: '' }); touch(); go('req'); const w = $('.scroll'); w && (w.scrollTop = 1e6); } }, '+ Заявка')));
+  const hr = el('tr'); cols.forEach(c => hr.append(el('th', { style: 'min-width:' + (c[1] === 'date' ? 118 : c[0] === 'status' ? 200 : c[0] === 'dest' ? 140 : 80) + 'px' }, c[2])));
+  cust.forEach(c => { const inp = textIn(c, 'n', 'text'); inp.style.cssText = 'background:transparent;color:inherit;text-align:center;font-weight:600;border:0;width:90px'; hr.append(el('th', { style: 'min-width:130px' }, inp, xbtn(() => { S.colsR.splice(S.colsR.indexOf(c), 1); touch(); go('req'); }))); });
+  hr.append(el('th', {}, 'Изм.'), el('th', {}, ''));
+  const tb = el('tbody');
+  S.reqs.forEach(r => {
+    const tr = el('tr'); tr._r = r;
+    cols.forEach(c => {
+      if (c[1] === 'calc') tr.append(el('td', { class: 'calc', 'data-c': c[0] }));
+      else if (c[1] === 'date') tr.append(el('td', {}, dateIn(r, c[0])));
+      else if (c[1] === 'status') tr.append(el('td', { 'data-s': 1 }, textIn(r, 'status', 'text')));
+      else tr.append(el('td', {}, textIn(r, c[0], c[1])));
+    });
+    cust.forEach(c => tr.append(el('td', {}, textIn(r, c.k, 'text'))));
+    tr.append(who(r), el('td', {}, xbtn(() => delReq(r))));
+    tb.append(tr);
+  });
+  const addCol = el('div', { class: 'row', style: 'margin-top:10px' }, el('input', { class: 'field', id: 'nc', placeholder: 'Новая колонка', 'aria-label': 'Название новой колонки' }),
+    el('button', { class: 'btn', onclick: () => { const v = $('#nc').value.trim(); if (!v) { say('Введите название колонки'); return; } S.colsR.push({ k: 'x' + Date.now().toString(36), n: v }); touch(); F.grp = 'main'; go('req'); } }, '+ Колонка'));
+  app.append(el('div', { class: 'scroll sticky1' }, el('table', {}, el('thead', {}, hr), tb)), addCol);
+  afterEdit = () => {
+    let cum = 0;
+    tb.querySelectorAll('tr').forEach(tr => {
+      const r = tr._r, u = r.plan !== '' && r.fact !== '' ? r.plan - r.fact : ''; if (u !== '') cum += u;
+      const set = (k, v, red) => { const td = tr.querySelector(`[data-c="${k}"]`); if (!td) return; td.textContent = v; td.classList.toggle('red', !!red); };
+      set('#under', u, u > 0); set('#cum', u === '' ? '' : cum);
+      const cs = r.kp === '' ? [] : S.conts.filter(c => +c.kp === +r.kp), ok = cs.filter(c => c.doc === 'Да').length; set('#docs', cs.length ? `${ok} из ${cs.length}` : '', cs.length && ok < cs.length);
+      const sin = tr.querySelector('[data-s] input'); if (sin) { const k = stCls(r.status); sin.style.cssText = k ? `background:var(--${k}-bg);color:var(--${k});font-weight:500` : ''; }
+    });
+    tot.textContent = over();
+  }; afterEdit();
+}
+
+// ---------- вкладка КОНТЕЙНЕРЫ ----------
+function contMatch(c) {
+  return (F.scope === 'all' || (F.scope === 'on') === !c.dep) && (!F.kp || String(c.kp) === F.kp) && (!F.q || c.c.includes(F.q.toUpperCase().trim())) &&
+    (F.chip === '' || (F.chip === 'insp' ? !!lab(c.st) : c.doc !== 'Да'));
+}
+const contHead = flat => ['Контейнер', ...(flat ? ['Заявка', 'КП'] : []), 'Заход', 'Уход', 'Сут', 'Выпуск', 'Док-ты', 'Клиенту', 'Заметка', ...S.colsC.map(c => c.n), ...(flat ? ['Изм.'] : [])];
+function contRow(c, flat) {
+  const d = cdays(c), r = reqOf(c.kp);
+  const tr = el('tr', { class: c.dep ? 'gone' : '' }, el('td', { class: 'l', style: 'font-weight:600' }, c.c));
+  if (flat) tr.append(el('td', { class: 'c' }, r ? r.id : ''), el('td', {}, textIn(c, 'kp', 'num')));
+  tr.append(el('td', {}, dateIn(c, 'arr', rr)), el('td', {}, dateIn(c, 'dep', rr)), el('td', { class: 'calc' + (!c.dep && d > S.crit ? ' red' : '') }, d),
+    el('td', { class: 'c' }, c.st ? pill(c.st, relCls(c.st)) : pill('—')),
+    el('td', { class: 'c' }, toggle(c, 'doc', 'docd')), el('td', { class: 'c' }, toggle(c, 'told')), el('td', {}, textIn(c, 'note', 'text')));
+  S.colsC.forEach(k => tr.append(el('td', {}, textIn(c, k.k, 'text')))); if (flat) tr.append(who(c)); return tr;
+}
+function renderConts() {
+  const rows = S.conts.filter(contMatch), kps = [...new Set(S.conts.map(c => c.kp).filter(k => k !== ''))].sort((a, b) => a - b);
+  app.append(el('h2', {}, 'Контейнеры'));
+  const chip = (k, t) => el('button', { class: 'chip' + (F.chip === k ? ' on' : ''), onclick: () => { F.chip = k; go('cont'); } }, t);
+  const kpSel = el('select', { class: 'field', 'aria-label': 'Поезд', onchange: e => { F.kp = e.target.value; go('cont'); } }, el('option', { value: '' }, 'Все КП'), ...kps.map(k => el('option', { value: String(k) }, k + ' кп'))); kpSel.value = F.kp;
+  const q = el('input', { class: 'field', placeholder: 'Поиск', 'aria-label': 'Поиск', value: F.q, oninput: e => { F.q = e.target.value; clearTimeout(renderConts.t); renderConts.t = setTimeout(() => { go('cont'); const i = $('input[aria-label="Поиск"]'); i.focus(); i.setSelectionRange(99, 99); }, 350); } });
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' },
+    el('div', { class: 'seg' }, [['on', 'На станции'], ['gone', 'Ушли'], ['all', 'Все']].map(([k, n]) => el('button', { class: F.scope === k ? 'on' : '', onclick: () => { F.scope = k; go('cont'); } }, n))),
+    kpSel, chip('', 'Все'), chip('insp', 'Досмотр'), chip('nodoc', 'Без док-тов'), q,
+    el('div', { class: 'seg' }, [['train', 'Поезда'], ['flat', 'Список']].map(([k, n]) => el('button', { class: F.view === k ? 'on' : '', onclick: () => { F.view = k; go('cont'); } }, n)))));
+  if (!rows.length) app.append(el('div', { class: 'card empty' }, 'Ничего не найдено'));
+  else if (F.view === 'flat') {
+    const hr = el('tr', {}, contHead(true).map(h => el('th', {}, h))), tb = el('tbody');
+    rows.sort((a, b) => !!a.dep - !!b.dep || (a.kp === '') - (b.kp === '') || a.kp - b.kp || (a.arr || '').localeCompare(b.arr || '') || a.c.localeCompare(b.c)).slice(0, 500).forEach(c => tb.append(contRow(c, true)));
+    app.append(el('div', { class: 'scroll sticky1' }, el('table', {}, el('thead', {}, hr), tb)), el('p', { class: 'sub', style: 'margin-top:8px' }, `${rows.length} ктк` + (rows.length > 500 ? ', показаны первые 500: уточните фильтр' : '')));
+  } else {
+    const gs = groupBy(rows);
+    gs.forEach(g => {
+      const r = reqOf(g.kp), open = F.open.has(g.kp), docs = g.a.filter(c => c.doc === 'Да').length, red = g.days > S.crit && g.a.some(c => !c.dep);
+      const hd = el('div', { class: 'hd', role: 'button', tabindex: 0, 'aria-expanded': String(open) }, el('span', { class: 'ch' }, open ? '▾' : '▸'), el('span', { class: 'kp' }, g.kp === '' ? 'б/н' : g.kp + ' кп'),
+        r && pill(r.id + ' → ' + r.dest, 'info'), el('b', {}, g.cnt + ' ктк'),
+        g.days !== '' && el('span', { class: 'pill ' + (red ? 'crit' : g.days > S.crit / 2 ? 'warn' : 'ok') }, g.days + ' сут'),
+        el('span', { class: 'bar' + (red ? ' r' : '') }, el('i', { style: `width:${Math.min(100, Math.round((g.days || 0) / Math.max(S.crit, 1) * 100))}%` })),
+        Object.entries(g.notes).map(([k, v]) => pill(`${k} ${v}`, 'warn')), el('span', { style: 'flex:1' }), el('span', { class: 'pill ' + (docs === g.cnt ? 'ok' : '') }, `док-ты ${docs}/${g.cnt}`));
+      const tgl = () => { open ? F.open.delete(g.kp) : F.open.add(g.kp); rr(); };
+      hd.addEventListener('click', tgl); hd.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tgl(); } });
+      const card = el('div', { class: 'train' }, hd);
+      if (open) {
+        const bulk = (key, dk, v) => () => { g.a.forEach(c => { c[key] = v; if (dk) c[dk] = v ? (c[dk] || today()) : ''; }); touch(); rr(); };
+        const tb = el('tbody'); g.a.sort((a, b) => a.c.localeCompare(b.c)).forEach(c => tb.append(contRow(c, false)));
+        card.append(el('div', { class: 'body sticky1' }, el('table', {}, el('thead', {}, el('tr', {}, contHead(false).map(h => el('th', {}, h)))), tb)),
+          el('div', { class: 'acts' }, el('button', { class: 'btn sm', onclick: bulk('doc', 'docd', 'Да') }, 'Док-ты: все ✓'), el('button', { class: 'btn sm', onclick: bulk('doc', 'docd', '') }, 'Снять'), el('button', { class: 'btn sm', onclick: bulk('told', null, 'Да') }, 'Клиенту: все ✓')));
+      }
+      app.append(card);
+    });
+    app.append(el('p', { class: 'sub' }, `${rows.length} ктк`));
+  }
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Колонки'), el('div', { class: 'row' },
+    S.colsC.map(c => el('span', { class: 'pill info' }, c.n + ' ', xbtn(() => { S.colsC.splice(S.colsC.indexOf(c), 1); touch(); go('cont'); }))),
+    el('input', { class: 'field', id: 'nc', placeholder: 'Новая колонка', 'aria-label': 'Название колонки' }),
+    el('button', { class: 'btn', onclick: () => { const v = $('#nc').value.trim(); if (!v) { say('Введите название колонки'); return; } S.colsC.push({ k: 'x' + Date.now().toString(36), n: v }); touch(); go('cont'); } }, '+ Колонка'))));
+}
+
+const nv = v => typeof v === 'number' ? v : (v === '' || v == null || isNaN(+v) ? 0 : +v);
+const fm = v => v === '' || v == null ? '' : Math.round(v).toLocaleString('ru-RU');
+const paid = s => /оплачено/i.test(s || '') && !/не\s*оплач/i.test(s || '');
+function numIn(o, k) { const i = el('input', { type: 'number', step: 'any' }); i.value = o[k] ?? ''; i.addEventListener('input', () => { o[k] = i.value === '' ? '' : Number(i.value); touch(); afterEdit(); }); return i; }
+function txtIn(o, k) { const i = el('input', { type: 'text' }); i.value = o[k] ?? ''; i.addEventListener('input', () => { o[k] = i.value; touch(); afterEdit(); }); return i; }
+function stSel(o, k) {
+  const opts = ['', 'Оплачено', 'Не оплачено']; if (o[k] && !opts.includes(o[k])) opts.push(o[k]);
+  const s = el('select', {}, ...opts.map(x => el('option', { value: x }, x))); s.value = o[k] ?? '';
+  const paint = () => { s.style.color = paid(s.value) ? 'var(--ok)' : s.value ? 'var(--crit)' : ''; }; paint();
+  s.addEventListener('change', () => { o[k] = s.value; paint(); touch(); afterEdit(); }); return s;
+}
+
+// ---------- расчёты ----------
+const SUP = [['ked', 'Кедентрассервис'], ['inf', 'Infinity (вагоны)'], ['ktz', 'KTZ Express'], ['irl', 'InterRail']];
+const decl = r => nv(r.p20) + nv(r.p40), shipd = r => nv(r.s20) + nv(r.s40), under = r => decl(r) - shipd(r);
+const underUsd = r => (nv(r.p20) - nv(r.s20)) * nv(r.r20) + (nv(r.p40) - nv(r.s40)) * nv(r.r40);
+const hasSplit = r => ['sx', 'sc', 'so'].some(k => r[k] !== '' && r[k] != null && r[k] !== undefined);
+const mrgU = r => hasSplit(r) ? nv(r.r40) - nv(r.sx) - nv(r.sc) - nv(r.so) : 0;
+const mrgT = r => hasSplit(r) ? mrgU(r) * shipd(r) : 0;
+function totals() {
+  const T = { dec: 0, shp: 0, und: 0, undUsd: 0, inv: 0, invPaid: 0, sup: {}, celUsd: 0, celKzt: 0 };
+  SUP.forEach(([k]) => T.sup[k] = { all: 0, paid: 0, usd: 0 });
+  for (const r of S.ledger) {
+    T.dec += decl(r); T.shp += shipd(r); T.und += under(r); T.undUsd += underUsd(r);
+    T.inv += nv(r.invSum); if (paid(r.invSt)) T.invPaid += nv(r.invSum);
+    SUP.forEach(([k]) => { const x = nv(r[k + '_kzt']); T.sup[k].all += x; T.sup[k].usd += nv(r[k + '_usd']); if (paid(r[k + '_st'])) T.sup[k].paid += x; });
+    T.celUsd += nv(r.cel_usd); T.celKzt += nv(r.cel_kzt);
+  }
+  return T;
+}
+
+// ---------- вкладка ИТОГО ----------
+function renderMoney() {
+  const T = totals(), tile = (l, v, c = '') => el('div', { class: 'tile ' + c }, el('span', {}, l), el('b', {}, v));
+  app.append(el('h2', {}, 'Итого за период'));
+  app.append(el('div', { class: 'grid4' }, tile('Заявлено, ктк', fm(T.dec)), tile('Отгружено, ктк', fm(T.shp)), tile('Недоотправка, ктк', fm(T.und), T.und > 0 ? 'crit' : ''), tile('Недоотправка, USD', fm(T.undUsd), T.undUsd > 0 ? 'crit' : ''), tile('Маржа, USD', fm(S.ledger.reduce((s, r) => s + mrgT(r), 0)))));
+  const row = (a, b, c, d, red) => el('tr', {}, el('td', { class: 'l' }, a), el('td', { class: 'c' }, b), el('td', { class: 'c' }, c), el('td', { class: 'c' + (red ? ' red' : '') }, d));
+  const t = el('table', { class: 'stbl' }, el('thead', {}, el('tr', {}, ...['Где деньги', 'Выставлено', 'Оплачено', 'Не оплачено'].map(h => el('th', {}, h)))));
+  const b = el('tbody');
+  b.append(row('Клиент AYADA, USD', fm(T.inv), fm(T.invPaid), fm(T.inv - T.invPaid), T.inv - T.invPaid > 0));
+  SUP.forEach(([k, n]) => b.append(row(n + ', KZT', fm(T.sup[k].all), fm(T.sup[k].paid), fm(T.sup[k].all - T.sup[k].paid), T.sup[k].all - T.sup[k].paid > 0)));
+  b.append(row('Комиссия CEL, KZT', fm(T.celKzt), '', ''));
+  t.append(b);
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Расчёты'), el('div', { style: 'overflow:auto' }, t)));
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Недоотправка по заявкам'), (() => {
+    const rows = S.ledger.filter(r => under(r) > 0), tb = el('tbody');
+    rows.forEach(r => tb.append(row(r.req || ('п/п ' + r.n), `${decl(r)} → ${shipd(r)}`, '−' + under(r) + ' ктк', fm(underUsd(r)) + ' USD', true)));
+    return el('div', { style: 'overflow:auto' }, el('table', { class: 'stbl' }, el('thead', {}, el('tr', {}, ...['Заявка', 'Заявлено → отгружено', 'Недоотправка', 'Деньги по ставке'].map(h => el('th', {}, h)))), tb));
+  })()));
+}
+
+// ---------- вкладка ЛИЦЕВАЯ ----------
+const CL = [['req', 'txt', 'Заявка клиента', 130], ['n', 'num', 'п/п', 55], ['to', 'txt', 'Ст. назначения', 130], ['p20', 'num', '20GP заявл.', 70], ['s20', 'num', '20GP отгр.', 70], ['r20', 'num', '20GP USD', 75],
+  ['p40', 'num', '40HQ заявл.', 70], ['s40', 'num', '40HQ отгр.', 70], ['r40', 'num', '40HQ USD', 75], ['#under', 'calc', 'Недо-отправка', 75], ['#undUsd', 'calc', 'Недо, USD', 90],
+  ['inv', 'txt', 'Счёт клиенту', 140], ['invSum', 'num', 'Сумма USD', 100], ['invSt', 'st', 'Статус', 120]];
+function supCols(k, n) { return [[k + '_usd', 'num', n + ': USD', 90], [k + '_inv', 'txt', 'Счёт', 140], [k + '_rate', 'num', 'Курс', 70], [k + '_kzt', 'num', 'KZT', 120], [k + '_st', 'st', 'Статус', 115]]; }
+function renderLed() {
+  app.append(el('h2', {}, 'Лицевая'));
+  const GR = [['client', 'Клиент'], ['split', 'Ставка и маржа'], ...SUP.map(([k, n]) => [k, n]), ['cel', 'Комиссия CEL']];
+  const seg = el('div', { class: 'seg', style: 'flex-wrap:wrap' }, GR.map(([k, n]) => el('button', { class: F.lg === k ? 'on' : '', onclick: () => { F.lg = k; go('led'); } }, n)));
+  let cols; const first = CL[0];
+  if (F.lg === 'client') cols = CL; else if (F.lg === 'split') cols = [first, ['r40', 'num', 'Ставка клиента USD', 110], ['sx', 'num', 'Экспресс USD/ктк', 110], ['sc', 'num', 'Китайцы USD/ктк', 110], ['so', 'num', 'Др. соисполнитель USD/ктк', 130], ['fx', 'num', 'Курс тенге', 90], ['#mrg', 'calc', 'Маржа USD/ктк', 100], ['#mrgT', 'calc', 'Маржа USD всего', 110]]; else if (F.lg === 'cel') cols = [first, ['cel_usd', 'num', 'Комиссия USD', 110], ['cel_kzt', 'num', 'Комиссия KZT', 130]];
+  else cols = [first, ...supCols(F.lg, (SUP.find(s => s[0] === F.lg) || [, ''])[1])];
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, seg, el('span', { style: 'flex:1' }),
+    el('button', { class: 'btn pri', onclick: () => reqDialog(null) }, '+ Заявка клиента')));
+  const hr = el('tr'); cols.forEach(c => hr.append(el('th', { style: 'min-width:' + c[3] + 'px' }, c[2]))); hr.append(el('th', {}, 'Изм.'), el('th', {}, ''), el('th', {}, ''));
+  const tb = el('tbody');
+  S.ledger.forEach(r => {
+    const tr = el('tr'); tr._r = r;
+    cols.forEach(c => { tr.append(c[1] === 'calc' ? el('td', { class: 'calc', 'data-c': c[0] }) : el('td', {}, c[1] === 'num' ? numIn(r, c[0]) : c[1] === 'st' ? stSel(r, c[0]) : txtIn(r, c[0]))); });
+    tr.append(who(r), el('td', {}, el('button', { class: 'x', title: 'Документы: заявка в КТЖэ, инструкция клиенту', 'aria-label': 'Документы по заявке', style: 'font-size:15px', onclick: () => ktzDialog(r) }, '⎙')), el('td', {}, xbtn(() => { if (r._k) DELS.add('ledger/' + r._k); S.ledger.splice(S.ledger.indexOf(r), 1); touch(); go('led'); })));
+    tb.append(tr);
+  });
+  const foot = el('tr', { style: 'font-weight:600' }); cols.forEach(c => foot.append(el('td', { class: 'c', 'data-f': c[0] })));
+  tb.append(foot);
+  app.append(el('div', { class: 'scroll sticky1' }, el('table', {}, el('thead', {}, hr), tb)));
+  afterEdit = () => {
+    tb.querySelectorAll('tr').forEach(tr => { const r = tr._r; if (!r) return; const set = (k, v, red) => { const td = tr.querySelector(`[data-c="${k}"]`); if (td) { td.textContent = v; td.classList.toggle('red', !!red); } }; set('#under', under(r) || (decl(r) ? 0 : ''), under(r) > 0); set('#undUsd', underUsd(r) ? fm(underUsd(r)) : '', underUsd(r) > 0); set('#mrg', hasSplit(r) ? fm(mrgU(r)) : '', hasSplit(r) && mrgU(r) < 0); set('#mrgT', hasSplit(r) ? fm(mrgT(r)) : '', hasSplit(r) && mrgT(r) < 0); });
+    cols.forEach(c => { const td = foot.querySelector(`[data-f="${c[0]}"]`); if (!td || c[1] === 'txt' || c[1] === 'st' || c[0] === 'n' || /^r\d\d|_rate$|^(sx|sc|so|fx|#mrg)$/.test(c[0])) return; td.textContent = fm(c[1] === 'calc' ? S.ledger.reduce((s, r) => s + (c[0] === '#under' ? under(r) : c[0] === '#mrgT' ? mrgT(r) : underUsd(r)), 0) : S.ledger.reduce((s, r) => s + nv(r[c[0]]), 0)); });
+    foot.firstChild.textContent = 'Итого';
+  }; afterEdit();
+}
+
+// ---------- вкладка КОДЫ ----------
+const CRE = /([A-Za-z]{4}\s?\d{7})\D{1,6}(\d{1,4})/g;
+function renderCodes() {
+  app.append(el('h2', {}, 'Коды контейнеров'));
+  const led = S.ledger.filter(r => r.req); if (!F.req || !led.find(r => r._k === F.req)) F.req = led.length ? led[led.length - 1]._k : '';
+  const r = S.ledger.find(x => x._k === F.req);
+  const sel = el('select', { class: 'field', 'aria-label': 'Заявка' }, ...led.map(x => el('option', { value: x._k }, x.req))); sel.value = F.req; sel.addEventListener('change', () => { F.req = sel.value; go('codes'); });
+  const q = el('input', { class: 'field', placeholder: 'Найти контейнер', 'aria-label': 'Найти контейнер', value: F.lq }); q.addEventListener('input', () => { F.lq = q.value; clearTimeout(q.t); q.t = setTimeout(() => { go('codes'); const i = $('input[aria-label="Найти контейнер"]'); i.focus(); i.setSelectionRange(99, 99); }, 350); });
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, sel, q));
+  if (F.lq.trim()) {
+    const hit = S.codes.filter(c => c.c.includes(F.lq.trim().toUpperCase().replace(/\s/g, ''))), tb = el('tbody');
+    hit.forEach(c => { const rq = S.ledger.find(x => x._k === c.req); tb.append(el('tr', {}, el('td', { class: 'l' }, c.c), el('td', { class: 'c' }, rq ? rq.req : ''), el('td', { class: 'c' }, c.code))); });
+    app.append(el('div', { class: 'card' }, el('h3', {}, 'Результат поиска'), hit.length ? el('table', { class: 'stbl' }, el('thead', {}, el('tr', {}, ...['Контейнер', 'Заявка', 'Код'].map(h => el('th', {}, h)))), tb) : 'Не найдено'));
+  }
+  if (!r) { app.append(el('div', { class: 'card empty' }, 'Нет заявок')); return; }
+  const mine = S.codes.filter(c => c.req === r._k), rf = nv(r.rf), rt = nv(r.rt), have = rt >= rf && rt > 0;
+  const used = new Map(); mine.forEach(c => used.set(+c.code, (used.get(+c.code) || 0) + 1));
+  const bad = mine.filter(c => have && (+c.code < rf || +c.code > rt)).length, dup = [...used.values()].filter(x => x > 1).length;
+  const free = []; if (have) { let s = null; for (let i = rf; i <= rt + 1; i++) { const f = i <= rt && !used.has(i); if (f && s === null) s = i; if (!f && s !== null) { free.push(s === i - 1 ? String(s) : s + '–' + (i - 1)); s = null; } } }
+  const rng = el('div', { class: 'rng' }, 'Диапазон инструкции', numIn(r, 'rf'), '—', numIn(r, 'rt'));
+  rng.querySelectorAll('input').forEach(i => i.addEventListener('change', () => setTimeout(refresh, 150)));
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Диапазон'), rng, el('div', { class: 'row', style: 'margin-top:8px' },
+    pill(`выдано ${have ? rt - rf + 1 : '—'}`), pill(`присвоено ${mine.length}`, 'info'), have && pill(`свободно ${rt - rf + 1 - used.size}`, 'ok'), bad ? pill(`вне диапазона ${bad}`, 'crit') : null, dup ? pill(`повтор кода ${dup}`, 'crit') : null),
+    have && free.length ? el('p', { style: 'margin:8px 0 0;color:var(--muted)' }, 'Свободные коды: ' + free.join(', ')) : null));
+  const ta = el('textarea', { id: 'paste', placeholder: 'Вставьте строки: номер контейнера и код, например\nHMCU9110586 1\nTCLU5777012 2', 'aria-label': 'Список контейнеров и кодов' });
+  ta.style.minHeight = '110px';
+  app.append(el('div', { class: 'card' }, el('h3', {}, 'Добавить списком'), ta, el('div', { class: 'row', style: 'margin-top:8px' },
+    el('button', { class: 'btn pri', onclick: () => {
+      let add = 0, upd = 0, m; CRE.lastIndex = 0; const txt = ta.value;
+      while ((m = CRE.exec(txt))) { const c = m[1].replace(/\s/g, '').toUpperCase(), code = +m[2], ex = S.codes.find(x => x.c === c);
+        if (ex) { if (ex.code !== code || ex.req !== r._k) { ex.code = code; ex.req = r._k; upd++; } } else { S.codes.push({ c, req: r._k, code, note: '' }); add++; } }
+      if (!add && !upd) { say('Не нашёл пар «контейнер код»'); return; } touch(); say(`Добавлено ${add}, обновлено ${upd}`); go('codes');
+    } }, 'Добавить'))));
+  const tb = el('tbody'); mine.sort((a, b) => a.code - b.code);
+  mine.forEach(c => {
+    const out = have && (c.code < rf || c.code > rt), d = used.get(+c.code) > 1, tr = el('tr', { class: out || d ? 'badrow' : '' });
+    tr.append(el('td', { class: 'l', style: 'font-weight:600' }, c.c), el('td', {}, numIn(c, 'code')), el('td', {}, txtIn(c, 'note')), who(c),
+      el('td', {}, xbtn(() => { DELS.add('codes/' + c.c); S.codes.splice(S.codes.indexOf(c), 1); touch(); go('codes'); }))); tb.append(tr);
+  });
+  app.append(el('div', { class: 'scroll sticky1', style: 'max-height:55vh' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Контейнер', 'Код', 'Заметка', 'Изм.', ''].map(h => el('th', {}, h)))), tb)));
+}
+
+
+// ---------- вкладка КОНТЕЙНЕРЫ ----------
+const CRE2 = /[A-Za-z]{4}\s?\d{7}/g;
+const nCont = r => shipd(r) || S.codes.filter(c => c.req === r._k).length || 1;
+function cAuto(c, k) {
+  const r = S.ledger.find(x => x._k === c.req); if (!r) return '';
+  if (k === 'usd') return nv(c.type === '20' ? r.r20 : r.r40);
+  return nv(r[k + '_kzt']) / nCont(r);
+}
+const cAmt = (c, k) => (c[k] !== undefined && c[k] !== '' && c[k] !== null) ? nv(c[k]) : nv(cAuto(c, k));
+const CCOLS = [['usd', 'Клиент USD'], ['ked', 'Кедентрас KZT'], ['inf', 'Infinity KZT'], ['ktz', 'KTZ KZT'], ['irl', 'InterRail KZT'], ['cel', 'Комиссия CEL KZT']];
+function amtIn(c, k, onchg) {
+  const i = el('input', { type: 'number', step: 'any' }); i.value = c[k] ?? ''; const a = cAuto(c, k); i.placeholder = a ? fm(a) : '';
+  i.addEventListener('input', () => { c[k] = i.value === '' ? '' : Number(i.value); touch(); onchg(); }); return i;
+}
+
+function lreqOfKp(kp) {
+  const r = reqOf(kp); if (!r) return null; const n = parseInt(r.id); if (!n) return null;
+  return S.ledger[n + 4] || null;  // заявка N Sino = строка лицевой N+5 (первые 5 строк: июнь, до учёта)
+}
+function autoLink() {
+  if (RO) return 0; let add = 0, lk = 0;
+  S.conts.forEach(x => { if (!S.codes.find(c => c.c === x.c)) { S.codes.push({ c: x.c, req: '', code: '', note: '', kp: x.kp, arr: x.arr, type: '40' }); add++; } });
+  S.codes.forEach(c => { if (!c.req && c.kp !== '' && c.kp != null) { const l = lreqOfKp(c.kp); if (l && l._k) { c.req = l._k; lk++; } } });
+  if (add || lk) touch(); return add + lk;
+}
+function renderSums() {
+  if (autoLink()) say('Контейнеры привязаны к заявкам по КП');
+  app.append(el('h2', {}, 'Контейнеры: суммы'));
+  const led = S.ledger.filter(r => r.req);
+  if (F.cf === undefined) F.cf = '*';
+  const sel = el('select', { class: 'field', 'aria-label': 'Фильтр по заявке' }, el('option', { value: '*' }, 'Все заявки'), el('option', { value: '' }, 'Без заявки'), ...led.map(x => el('option', { value: x._k }, x.req)));
+  sel.value = F.cf; sel.addEventListener('change', () => { F.cf = sel.value; go('sums'); });
+  const q = el('input', { class: 'field', placeholder: 'Найти контейнер', 'aria-label': 'Найти контейнер', value: F.sq || '' });
+  q.addEventListener('input', () => { F.sq = q.value; clearTimeout(q.t); q.t = setTimeout(() => { go('sums'); const i = $('input[aria-label="Найти контейнер"]'); i.focus(); i.setSelectionRange(99, 99); }, 350); });
+  const bImp = el('button', { class: 'btn', onclick: () => {
+    let add = 0; S.conts.forEach(x => { if (!S.codes.find(c => c.c === x.c)) { S.codes.push({ c: x.c, req: '', code: '', note: '', kp: x.kp, arr: x.arr, type: '40' }); add++; } });
+    say(add ? `Загружено контейнеров: ${add}` : 'Все контейнеры уже в списке'); if (add) { touch(); go('sums'); } } }, 'Загрузить из учёта');
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, sel, q, el('span', { style: 'flex:1' }), bImp));
+  const ta = el('textarea', { 'aria-label': 'Номера контейнеров', placeholder: 'Вставьте номера контейнеров, они попадут в выбранную заявку' }); ta.style.minHeight = '60px';
+  app.append(el('div', { class: 'card' }, ta, el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'btn pri', onclick: () => {
+    const m = ta.value.match(CRE2) || []; let add = 0, upd = 0;
+    m.forEach(x => { const n = x.replace(/\s/g, '').toUpperCase(), ex = S.codes.find(c => c.c === n); const rq = F.cf === '*' ? '' : F.cf;
+      if (ex) { if (rq && ex.req !== rq) { ex.req = rq; upd++; } } else { S.codes.push({ c: n, req: rq, code: '', note: '', type: '40' }); add++; } });
+    if (!add && !upd) { say('Номера не найдены'); return; } touch(); say(`Добавлено ${add}, перенесено ${upd}`); go('sums'); } }, 'Добавить'), el('label', { class: 'btn', style: 'cursor:pointer' }, 'Файл списка (xlsx)', (() => { const f = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', class: 'hide' }); f.addEventListener('change', async () => {
+      if (F.cf === '*' || F.cf === '') { say('Сначала выберите заявку в фильтре'); f.value = ''; return; }
+      try { const wb = XLSX.read(await f.files[0].arrayBuffer(), { type: 'array' }); let txt = ''; wb.SheetNames.forEach(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).forEach(r => { txt += r.join(' ') + '\n'; }));
+        const m = txt.match(CRE2) || []; let add = 0, upd = 0; m.forEach(x => { const n = x.replace(/\s/g, '').toUpperCase(), ex = S.codes.find(c => c.c === n); if (ex) { if (ex.req !== F.cf) { ex.req = F.cf; upd++; } } else { S.codes.push({ c: n, req: F.cf, code: '', note: '', type: '40' }); add++; } });
+        if (!add && !upd) say('В файле не нашёл номера контейнеров'); else { touch(); say(`Из файла: добавлено ${add}, перенесено ${upd}`); go('sums'); } } catch (e) { say('Не удалось прочитать файл'); } f.value = ''; }); return f; })()))));
+  let list = S.codes.slice(); if (F.cf !== '*') list = list.filter(c => (c.req || '') === F.cf);
+  const qq = (F.sq || '').trim().toUpperCase().replace(/\s/g, ''); if (qq) list = list.filter(c => c.c.includes(qq));
+  list.sort((a, b) => (a.req || '').localeCompare(b.req || '') || a.c.localeCompare(b.c));
+  const hr = el('tr'); ['Контейнер', 'КП', 'Заявка', 'Тип', 'Код', ...CCOLS.map(x => x[1]), 'Затраты KZT', 'Маржа USD', 'Изм.', ''].forEach(h => hr.append(el('th', {}, h)));
+  const tb = el('tbody'), rows = [];
+  list.forEach(c => {
+    const tr = el('tr'), rs = el('select', {}, el('option', { value: '' }, '—'), ...led.map(x => el('option', { value: x._k }, x.req))); rs.value = c.req || '';
+    rs.addEventListener('change', () => { c.req = rs.value; touch(); go('sums'); });
+    const ts = el('select', {}, el('option', { value: '20' }, '20GP'), el('option', { value: '40' }, '40HQ')); ts.value = c.type === '20' ? '20' : '40'; ts.style.minWidth='78px'; rs.style.minWidth='110px'; ts.addEventListener('change', () => { c.type = ts.value; touch(); go('sums'); });
+    tr.append(el('td', { class: 'l', style: 'font-weight:600' }, c.c), el('td', { class: 'c' }, c.kp ?? ''), el('td', {}, rs), el('td', {}, ts), el('td', {}, numIn(c, 'code')));
+    CCOLS.forEach(([k]) => tr.append(el('td', {}, amtIn(c, k, upd))));
+    tr.append(el('td', { class: 'calc', 'data-c': 'cost' }), el('td', { class: 'calc', 'data-c': 'mrgc' }), who(c), el('td', {}, xbtn(() => { DELS.add('codes/' + c.c); S.codes.splice(S.codes.indexOf(c), 1); touch(); go('sums'); })));
+    tr._c = c; tb.append(tr); rows.push(tr);
+  });
+  const foot = el('tr', { style: 'font-weight:600' }, el('td', { class: 'c' }, 'Итого ' + list.length), ...Array(4).fill(0).map(() => el('td')));
+  CCOLS.forEach(([k]) => foot.append(el('td', { class: 'c', 'data-f': k })));
+  foot.append(el('td', { class: 'c', 'data-f': 'cost' }), el('td', { class: 'c', 'data-f': 'mrgc' }), el('td'), el('td')); tb.append(foot);
+  function upd() {
+    const T = { cost: 0, mrgc: 0 }; CCOLS.forEach(([k]) => T[k] = 0);
+    rows.forEach(tr => { const c = tr._c; let cost = 0; CCOLS.forEach(([k]) => { const v = cAmt(c, k); T[k] += v; if (k !== 'usd') cost += v; }); T.cost += cost; tr.querySelector('[data-c=cost]').textContent = fm(cost); const lr = S.ledger.find(x => x._k === c.req), mg = lr && hasSplit(lr) ? cAmt(c, 'usd') - nv(lr.sx) - nv(lr.sc) - nv(lr.so) : 0; T.mrgc += mg; tr.querySelector('[data-c=mrgc]').textContent = lr && hasSplit(lr) ? fm(mg) : ''; });
+    Object.keys(T).forEach(k => { const td = foot.querySelector(`[data-f="${k}"]`); if (td) td.textContent = fm(T[k]); });
+  }
+  upd();
+  app.append(el('p', { style: 'color:var(--muted);margin:0 0 8px' }, 'Серые цифры считаются из заявки: ставка по типу и затраты ÷ отгруженные ктк. Свою сумму можно ввести поверх.'));
+  app.append(el('div', { class: 'scroll sticky1', style: 'max-height:65vh' }, el('table', {}, el('thead', {}, hr), tb)));
+}
+
+
+
+// ---------- Документы Word (.docx) ----------
+const MON = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+const MONP = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const G23 = '- по КЗХ АО KTZ Express -2744046/SINORAIL/74422174 - для всех отправок заказа\n- по УТЙ АО УТИ «Трансгруп Логистикс» коды 2944445/ 40907465-40907513';
+// --- минимальный генератор docx: zip без сжатия ---
+const CRCT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRCT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let IMG_LOGO = '', IMG_STAMP = '';
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  for (const [name, text] of Object.entries(files)) {
+    const nb = enc.encode(name), d = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(d);
+    const lh = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 8, 0, 0, 0, 0, 33, 0, ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(nb.length), 0, 0]);
+    parts.push(lh, nb, d);
+    cd.push(new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 8, 0, 0, 0, 0, 33, 0, ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(nb.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(off)]), nb);
+    off += lh.length + nb.length + d.length;
+  }
+  const cdLen = cd.reduce((s, x) => s + x.length, 0), n = Object.keys(files).length;
+  const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(n), ...u16(n), ...u32(cdLen), ...u32(off), 0, 0]);
+  return new Blob([...parts, ...cd, end], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const W = {
+  run: (t, o = {}) => `<w:r><w:rPr><w:rFonts w:ascii="${o.f || 'Times New Roman'}" w:hAnsi="${o.f || 'Times New Roman'}" w:cs="${o.f || 'Times New Roman'}" w:eastAsia="SimSun"/>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.c ? `<w:color w:val="${o.c}"/>` : ''}<w:sz w:val="${(o.sz || 11) * 2}"/></w:rPr>${String(t).split('\n').map((l, i) => (i ? '<w:br/>' : '') + `<w:t xml:space="preserve">${esc(l)}</w:t>`).join('')}</w:r>`,
+  p: (runs, o = {}) => `<w:p><w:pPr><w:spacing w:before="0" w:after="${o.after ?? 80}"/>${o.ind ? `<w:ind w:left="${o.ind}"/>` : ''}<w:jc w:val="${o.al || 'left'}"/></w:pPr>${runs}</w:p>`,
+  img: (id, cx, cy) => !(id === 'rIdLogo' ? IMG_LOGO : IMG_STAMP) ? '' : `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id.length * 7}" name="${id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
+  tc: (w, paras, o = {}) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.nb ? '<w:tcBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tcBorders>' : ''}<w:vAlign w:val="center"/></w:tcPr>${paras}</w:tc>`,
+  tr: (cells, h) => `<w:tr>${h ? `<w:trPr><w:trHeight w:val="${h}" w:hRule="atLeast"/></w:trPr>` : ''}${cells}</w:tr>`,
+  tbl: (rows, o = {}) => { const bd = o.nb ? '' : ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`).join(''); return `<w:tbl><w:tblPr><w:tblW w:w="10400" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr>${rows}</w:tbl>`; },
+};
+function docxBlob(body, imgs = {}) {
+  const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const ids = Object.keys(imgs).filter(k => imgs[k]), media = {}; ids.forEach(id => media['word/media/' + id + '.jpg'] = b64u8(imgs[id]));
+  const rels = ids.map(id => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${id}.jpg"/>`).join('');
+  return zipStore({
+    '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}</Relationships>`,
+    ...media,
+    'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="750" w:bottom="900" w:left="750" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+  });
+}
+const kvRows = (rows, w1 = 4300) => rows.map(([a, b, sub, h]) => W.tr(W.tc(w1, W.p(W.run(a, { b: true }), { after: 0 }) + (sub ? W.p(W.run(sub, { sz: 8 }), { after: 0 }) : '')) + W.tc(10400 - w1, W.p(W.run(b || ''), { al: h === 'c' ? 'center' : 'left', after: 0 })), 380)).join('');
+function docDefaults(r) {
+  const m = String(r.req || '').match(/(\d+)\D+(\d{2})\.(\d{2})\.(\d{4})/) || [], dec = nv(r.p40) || nv(r.p20), shp = nv(r.s40) || nv(r.s20) || dec;
+  const mi = m[3] ? +m[3] - 1 : -1, typ = nv(r.p40) || !nv(r.p20) ? '40 HQ' : '20 GP';
+  return { num: m[1] || '', cnum: m[1] || '', date: m[2] ? `${m[2]}.${m[3]}.${m[4]}` : '', idate: m[2] ? `${m[2]}.${m[3]}.${m[4]}` : '', until: '', mon: mi >= 0 ? MON[mi] : '', monp: mi >= 0 ? MONP[mi] : '', year: m[4] || '2026',
+    load: mi >= 0 ? MON[mi][0].toUpperCase() + MON[mi].slice(1) + ' месяц' : '', kind: `${dec}x${typ}`, qty: `${shp}x${typ}`, cnt: String(shp), ton: 25,
+    from: 'ст. Алтынколь (эксп.) код (707701)', to: /терм/i.test(r.to || '') ? 'ст. Термез' : 'ст. Галаба (эксп.) код (736403)', terr: 'Казахстан, Узбекистан', pass: 'Сарыагаш (эксп.)/Келес (эксп.)', ins: 'Алтынколь (эксп.)', outs: 'Сарыагаш (эксп.)',
+    own: 'СПС', cargo: 'Грузы сборные, ГНГ 999200000, ЕТСНГ 693231', speed: 'В составе КП', client: 'ТОО SinoRail Logistics', addr: 'г.Астана, пр. Мангилик ел 30, офис 521', mail: 'info@sinorail.kz', contract: '№ТЕО-RFC10001786 от «19» декабря 2025 г.', sign: 'Нурхайдаров А.', g23: G23, cli: 'AYADA LOGISTICS PTE.LTD' };
+}
+const totW = v => { const n = parseInt(v.qty) || 0; return n && v.ton ? n * v.ton : 0; };
+function ktzDoc(v) {
+  const w = totW(v);
+  return docxBlob(W.p(W.run('Приложение №1 к\nДоговору на транспортно-экспедиторское обслуживание железнодорожным транспортом ' + v.contract, { sz: 10 }), { al: 'right' }) +
+    W.p(W.run('Заявка № ' + v.num, { b: true, sz: 12 }) + W.run('\nНа расчет тарифа и экспедирование груза', { sz: 12 }), { al: 'center', after: 160 }) +
+    W.p(W.run(`Клиент ${v.client}\nАдрес: ${v.addr}\nТелефон/факс\nE-mail: ${v.mail}\nПрошу Вас рассчитать (проэкспедировать) перевозку по маршруту на ${v.mon} месяц ${v.year} год`), { after: 160 }) +
+    W.tbl(kvRows([['Станция и дорога отправления', v.from, '(полное наименование станции, код)'], ['Станция и дорога назначения', v.to, '(полное наименование станции, код)'], ['Экспедируемая территория', v.terr, '(Казахстан, СНГ, третьи страны)'], ['Пункт перехода', v.pass, '(Казахстан, СНГ, третьи страны)'], ['Входная станция', v.ins], ['Выходная станция', v.outs],
+      ['Дата и время загрузки/доставки груза', v.load], ['Род подвижного состава', v.kind, '(универсальный, специализированный контейнер/вагон)'], ['Количество подвижного состава', v.qty, '(контейнер/вагон)'],
+      ['Грузоподъемность подвижного состава', `${v.ton} тонн в 1x40ф${w ? `, общий тоннаж – ${w} тн` : ''}`, '(контейнер/вагон/количество грузовых мест, размеры и вес каждого грузового места)'], ['Принадлежность подвижного состава', v.own, '(ж.д. администрации, собственный/арендованный/приватный)'],
+      ['Особые условия', '', '(опасный, негабаритный, скоропортящийся, вид и способ упаковки и т.д.)'], ['Наименование груза', v.cargo, '(код по ГНГ/ЕТСНГ)'], ['Скорость', v.speed, '(грузовая/большая/пассажирская)'], ['Вес БРУТТО/НЕТТО', w ? `${w} тн` : '', '(кг, тн)'],
+      ['Грузоотправитель', 'Согласно накладной', '(полное наименование)'], ['Грузополучатель', 'Согласно накладной'], ['Иные Услуги', 'Комплексные услуги']])) +
+    W.p(W.run('\n\n_______________________      ' + v.sign)) + (v.stamp ? W.p(W.img('rIdStamp', 1250000, 1517000)) : ''), v.stamp ? { rIdStamp: IMG_STAMP } : {});
+}
+function insDoc(v) {
+  const rows = [['Объем', `${v.cnt} х40 фут`], ['В графе 1 «Отправитель»:', '- Согласно накладной ОКПО:  Адрес:'], ['В графе 2 «Наименование станции отправления»:', '- АЛТЫНКОЛЬ (ЭКСП) (707701), КЗХ'], ['В графе 3 «Заявление отправителя»:', '«Контейнерный поезд», Перегруз осуществить на Сухом порту ТОО «KTZE KHORGOS Gateway»'],
+    ['В графе 4 «Получатель»:', '- Согласно СМГС ОКПО:  Адрес:'], ['В графе 5 «Наименование станции назначения»:', '- ГАЛАБА (ЭКСП.) (73640), УЗБ'], ['В графе 6 «Погран переходы»:', '- АЛТЫНКОЛЬ (ЭКСП) 707701- САРЫАГАШ (ЭКСП.) 704101-Келес (ЭКСП.) 720602-ГАЛАБА (ЭКСП) 736403'],
+    ['В графе 7 Вагон', 'Предоставлено АО KTZ Express'], ['В графе 15 «Наименование и Код ГНГ»:', '- грузы сборные 99020000'], ['В графе 23 «Уплата провозных платежей»:', v.g23], ['В графе 25 «Информация не предназначенная для перевозчика»:', '«Оформление Транзитной декларации производится АО «KTZ Express» - «KTZE Commerce». Договор на ТЭО № TEO-RFC10001786 от 19.12.2025г.']];
+  const note = t => W.p(W.run(t, { i: true, sz: 10 }), { ind: 300, after: 40 });
+  return docxBlob(
+    W.tbl(W.tr(W.tc(5200, W.p(W.img('rIdLogo', 2300000, 428000), { after: 0 }), { nb: 1 }) + W.tc(5200, W.p(W.run('LLP «SinoRail Logistics»\nBIN: 180540000568', { sz: 14 }), { after: 0 }), { nb: 1 })), { nb: 1 }) +
+    W.p(W.run('Republic of Kazakhstan, Astana, Mangilik El Ave., 30, office 521\ne-mail: info@sinorail.kz', { sz: 13 }), { after: 240 }) +
+    W.tbl(W.tr(W.tc(5200, W.p(W.run(`№${v.cnum} от ${v.idate}г.`), { after: 0 }), { nb: 1 }) + W.tc(5200, W.p(W.run(v.cli, { b: true }), { al: 'right', after: 0 }), { nb: 1 })), { nb: 1 }) +
+    W.p(W.run('Инструкция по заполнению накладной СМГС:', { b: true }), { al: 'center', after: 160 }) +
+    W.p(W.run('Представляем Вам инструкцию по заполнению ж.д. накладных на перевозку в ') + W.run(`${v.monp} ${v.year} года.`, { b: true }), { ind: 400 }) +
+    W.tbl(W.tr(W.tc(3600, W.p(W.run('Графа'), { al: 'center', after: 0 })) + W.tc(6800, W.p(W.run('Заполнение'), { al: 'center', after: 0 }))) + kvRows(rows.map(([a, b]) => [a, b]), 3600).replace(/<w:b\/>/g, '')) +
+    W.p('', { after: 80 }) + note('-За правильность оформления перевозочных документов СМГС ответственность несет грузоотправитель') + note('- После оформления перевозочных документов в течении 3-х дней необходимо предоставить отгрузочную информацию на электронный адрес: info@sinorail.kz') +
+    note(`- Инструкция действительна до ${v.until}г.`) + note('- Коды даны с учётом повагонного присвоения, и действуют только по вышеуказанному маршруту, СМГС накладные должны быть заполнены согласно нашему кодовому уведомлению. За неправильное оформление, повторное (двойное) использование кодов/подкодов все штрафные санкции будут выставлены в Ваш адрес.') +
+    note('- В случае отцепки, либо простоев контейнеров в пути следования, в том числе на станции Алтынколь, все дополнительные расходы будут перевыставлены в Ваш адрес.') + (v.stamp ? W.p(W.run('Генеральный директор А. Нурхайдаров\nLLP «SinoRail Logistics»', { b: true }), { after: 0 }) + W.p(W.img('rIdStamp', 1250000, 1517000)) : ''), v.stamp ? { rIdLogo: IMG_LOGO, rIdStamp: IMG_STAMP } : { rIdLogo: IMG_LOGO });
+}
+function reqDoc(v) {
+  return docxBlob(W.p(W.run(`Заявка № ${v.num}`, { b: true }) + W.run(`        от ${v.date}`), { al: 'center', after: 160 }) +
+    W.p(W.run(`На расчет тарифа и экспедирование груза\nКлиент\\客户: ${v.cli}\nАдрес\\地址: ${v.addr}\nТелефон\\电话: ${v.tel}\nE-mail\\邮箱: ${v.mail}`), { after: 200 }) +
+    W.tbl(kvRows([['Период перевозки*发运时间', v.period, '', 'c'], ['Вид сообщения*运输种类', v.kind, '', 'c'], ['Станция (пункт) отправления*发站', v.from, '', 'c'], ['Пограничная станция 国境口岸', v.border, '', 'c'], ['Грузоотправитель*发货人', '', '', 'c'], ['Станция (пункт) назначения*目的站', v.to, '', 'c'], ['Грузополучатель*收货人', '\n\n', '', 'c'],
+      ['Наименование груза/код ЕТСНГ и ГНГ*品名商编', v.cargo, '', 'c'], ['Кол-во контейнеров/*数量', v.cnt, '', 'c'], ['Типоразмер контейнеров*箱型', `${v.cnt}*${v.typ}`, '', 'c'], ['Принадлежность контейнеров*箱属', v.own, '', 'c'], ['Ставка за контейнер*单价', `${v.typ}: ${v.rate}USD`, '', 'c'], ['Примечание备注', v.note, '', 'c']], 4600)) +
+    W.p(W.run('\nЗаказчик: ______________________\n\n\nЭкспедитор: ______________________', { b: true })));
+}
+// разбор текста инструкции Экспресса
+function parseExpress(t) {
+  const o = {}, d = t.match(/Дата:\s*(\d{2}\.\d{2}\.\d{4})/i); if (d) o.idate = d[1];
+  const u = t.match(/действительна\s+до\s*(\d{2}\.\d{2}\.\d{4})/i) || t.match(/\sпо\s+(\d{2}\.\d{2}\.\d{4})/i); if (u) o.until = u[1];
+  const c = t.match(/(\d+)\s*[xх×]\s*40/i); if (c) o.cnt = c[1];
+  const n = t.match(/заявк[аи]\s*0*(\d+)/i); if (n) o.num = n[1];
+  const g = t.match(/графе\s*23[^\n]*\n([\s\S]*?)(?=В\s*графе\s*25)/i); if (g) o.g23 = g[1].replace(/\s*\n\s*(?!-)/g, ' ').trim();
+  const p = (o.idate || '').split('.'); if (p[1]) { o.monp = MONP[+p[1] - 1]; o.year = p[2]; o.mon = MON[+p[1] - 1]; }
+  return o;
+}
+// поле даты с календарём; значение хранится как ДД.ММ.ГГГГ
+const dmyToIso = s => { const m = String(s || '').match(/^(\d{2})\.(\d{2})\.(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const isoToDmy = s => s ? s.split('-').reverse().join('.') : '';
+const DATEK = new Set(['date', 'idate', 'until']);
+function field(k, n, val, inp, onDate) {
+  const i = el('input', { type: DATEK.has(k) ? 'date' : 'text' }); i.value = DATEK.has(k) ? dmyToIso(val) : val; inp[k] = i;
+  if (DATEK.has(k) && onDate) i.addEventListener('change', () => onDate(k, isoToDmy(i.value)));
+  return el('label', {}, el('span', {}, n), i);
+}
+const getVals = inp => { const o = {}; Object.keys(inp).forEach(k => o[k] = DATEK.has(k) ? isoToDmy(inp[k].value) : inp[k].value.trim()); return o; };
+const setVals = (inp, o) => Object.entries(o).forEach(([k, x]) => { if (inp[k]) inp[k].value = DATEK.has(k) ? dmyToIso(x) : x; });
+async function saveDocx(name, blob) {
+  try { const d = await claude.use('downloads'); if (!d) throw { code: 'unavailable' }; await d.save({ filename: name, data: blob }); say('Файл сохранён'); return true; }
+  catch (e) { say(e && e.code === 'declined' ? 'Сохранение отменено' : 'Не удалось скачать: ' + (e && (e.code || e.message) || 'ошибка')); return false; }
+}
+const KF = [['num', '№ заявки в КТЖэ'], ['date', 'Дата заявки'], ['cnum', '№ заявки клиента'], ['idate', 'Дата инструкции'], ['until', 'Инструкция действительна до'], ['cnt', 'Контейнеров по инструкции'], ['kind', 'Род подвижного состава'], ['qty', 'Количество'], ['ton', 'Тонн на контейнер'], ['mon', 'Месяц перевозки'], ['monp', 'Месяц (в сентябре)'], ['year', 'Год'], ['load', 'Дата загрузки'], ['from', 'Станция отправления'], ['to', 'Станция назначения'], ['terr', 'Территория'], ['pass', 'Пункт перехода'], ['ins', 'Входная станция'], ['outs', 'Выходная станция'], ['own', 'Принадлежность'], ['cargo', 'Груз'], ['speed', 'Скорость'], ['client', 'Клиент (бланк КТЖэ)'], ['cli', 'Клиент (инструкция)'], ['addr', 'Адрес'], ['mail', 'E-mail'], ['contract', 'Договор'], ['sign', 'Подписант']];
+function ktzDialog(r) {
+  const v = docDefaults(r), ov = el('div', { class: 'mdl' }), box = el('div', { class: 'mbox' }), inp = {};
+  box.append(el('h3', {}, 'Документы по заявке'));
+  const ta = el('textarea', { placeholder: 'Вставьте текст инструкции от Экспресса: срок, количество и графа 23 подставятся сами', style: 'min-height:80px' });
+  const onDate = (k, s) => { const p = s.split('.'); if (!p[1]) return; if (k === 'date') setVals(inp, { mon: MON[+p[1] - 1], load: MON[+p[1] - 1][0].toUpperCase() + MON[+p[1] - 1].slice(1) + ' месяц', year: p[2] }); if (k === 'idate') setVals(inp, { monp: MONP[+p[1] - 1], year: p[2] }); };
+  const fill = o => { setVals(inp, o); if (o.cnt) { const t = (inp.qty.value.match(/x(.*)$/) || [, '40 HQ'])[1]; inp.qty.value = `${o.cnt}x${t}`; inp.kind.value = `${o.cnt}x${t}`; } };
+  box.append(el('div', { class: 'row', style: 'margin-bottom:12px;align-items:stretch' }, ta, el('button', { class: 'btn', onclick: () => { const o = parseExpress(ta.value); if (!Object.keys(o).length) { say('Ничего не нашёл в тексте'); return; } fill(o); say('Данные из инструкции подставлены'); } }, 'Взять из инструкции')));
+  const g = el('div', { class: 'mgrid' }); KF.forEach(([k, n]) => g.append(field(k, n, v[k], inp, onDate)));
+  const g23 = el('textarea', { style: 'min-height:80px' }); g23.value = v.g23; g.append(el('label', { style: 'grid-column:1/-1' }, el('span', {}, 'Графа 23 (меняется в каждой инструкции)'), g23)); box.append(g);
+  const stc = el('input', { type: 'checkbox', checked: 'checked' }); box.append(el('label', { class: 'row', style: 'margin-top:12px;gap:8px' }, stc, 'С печатью и подписью'));
+  const close = () => ov.remove(), get = () => { const o = getVals(inp); o.g23 = g23.value.trim(); o.ton = nv(o.ton); o.stamp = stc.checked; return o; };
+  const miss = (o, ks) => { const b = ks.filter(k => !o[k]); if (b.length) { say('Заполните: ' + b.map(k => KF.find(x => x[0] === k)[1]).join(', ')); return true; } return false; };
+  box.append(el('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' }, el('button', { class: 'btn', onclick: close }, 'Закрыть'),
+    el('button', { class: 'btn', onclick: () => { close(); reqDialog(r); } }, 'Заявка клиента'),
+    el('button', { class: 'btn pri', onclick: () => { const o = get(); if (miss(o, ['num', 'date'])) return; saveDocx(`Заявка в КТЖэ №${o.num} от ${o.date}.docx`, ktzDoc(o)); } }, 'Заявка в КТЖэ'),
+    el('button', { class: 'btn pri', onclick: () => { const o = get(); if (miss(o, ['cnum', 'idate', 'until'])) return; saveDocx(`Инструкция №${o.cnum} от ${o.idate}.docx`, insDoc(o)); } }, 'Инструкция клиенту')));
+  ov.append(box); ov.addEventListener('click', e => { if (e.target === ov) close(); }); document.body.append(ov);
+}
+function reqDialog(r) {
+  const nums = S.ledger.map(x => parseInt((String(x.req).match(/\d+/) || [0])[0])), nxt = Math.max(0, ...nums) + 1, lr = [...S.ledger].reverse().find(x => nv(x.r40));
+  const [dy, dm, dd0] = today().split('-'), D = { num: r ? '' : String(nxt), date: `${dd0}.${dm}.${dy}`, period: '', kind: 'Контейнер поезд', from: 'JINHUANAN', border: '果斯', to: 'Галаба - экс.(736403 )', cargo: 'Сборный груз 99020000', cnt: '', typ: '40HQ', own: 'SOC', rate: String(rateFor(`${dy}-${dm}-${dd0}`) || (lr ? nv(lr.r40) : 3650)), note: '', cli: 'AYADA LOGISTICS PTE.LTD', addr: '152 BEACH ROAD #14-02 GATEWAY EAST SINGAPORE 189721', tel: '18905795671', mail: 'zy@hk-ayada.com' };
+  if (r) { const m = String(r.req || '').match(/(\d+)\D+(\d{2}\.\d{2}\.\d{4})/) || []; D.num = m[1] || ''; D.date = m[2] || D.date; D.cnt = String(nv(r.p40) || nv(r.p20) || ''); D.typ = nv(r.p40) || !nv(r.p20) ? '40HQ' : '20GP'; D.rate = String(nv(D.typ === '40HQ' ? r.r40 : r.r20) || D.rate); if (/терм/i.test(r.to || '')) D.to = 'Термез'; }
+  const F2 = [['num', '№ заявки'], ['date', 'Дата'], ['period', 'Период перевозки'], ['cnt', 'Количество контейнеров'], ['typ', 'Тип (40HQ / 20GP)'], ['rate', 'Ставка за контейнер, USD'], ['from', 'Станция отправления'], ['border', 'Погранстанция'], ['to', 'Станция назначения'], ['cargo', 'Груз'], ['own', 'Принадлежность'], ['kind', 'Вид сообщения'], ['note', 'Примечание'], ['cli', 'Клиент'], ['addr', 'Адрес'], ['tel', 'Телефон'], ['mail', 'E-mail']];
+  const ov = el('div', { class: 'mdl' }), box = el('div', { class: 'mbox' }), inp = {};
+  box.append(el('h3', {}, r ? 'Заявка клиента' : 'Новая заявка'));
+  const g = el('div', { class: 'mgrid' }); F2.forEach(([k, n]) => g.append(field(k, n, D[k], inp, (kk, s) => { if (kk === 'date') { const rt = rateFor(dmyToIso(s)); if (rt) inp.rate.value = String(rt); } }))); box.append(g);
+  const close = () => ov.remove();
+  box.append(el('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' }, el('button', { class: 'btn', onclick: close }, 'Закрыть'), el('button', { class: 'btn pri', onclick: async () => {
+    const o = getVals(inp); if (!o.num || !o.cnt || !o.date) { say('Укажите номер, дату и количество контейнеров'); return; }
+    const t40 = /40/.test(o.typ), row = r || { n: Math.max(0, ...S.ledger.map(x => nv(x.n))) + 1, to: /терм/i.test(o.to) ? 'Термиз' : 'Галаба (эксп.)', p20: '', s20: '', r20: '', p40: '', s40: '', r40: '', inv: '', invSum: '', invSt: '' };
+    row.req = `№${o.num} от ${o.date}`; row[t40 ? 'p40' : 'p20'] = Number(o.cnt); row[t40 ? 'r40' : 'r20'] = Number(o.rate) || '';
+    if (!r) S.ledger.push(row); touch(); await saveDocx(`Заявка №${o.num} от ${o.date}.docx`, reqDoc(o)); close(); go('led'); } }, r ? 'Скачать Word' : 'Создать и скачать Word')));
+  ov.append(box); ov.addEventListener('click', e => { if (e.target === ov) close(); }); document.body.append(ov);
+}
+
+
+// ---------- Ставки и коммерческое предложение ----------
+const seedRates = () => [];
+const rateFor = iso => { const l = S.rates.filter(r => r.from && r.from <= iso && nv(r.rate)).sort((a, b) => a.from < b.from ? 1 : -1); return l.length ? nv(l[0].rate) : 0; };
+const MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const sp3 = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), cm3 = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+function kpDoc(v) {
+  const [y, m, d] = v.from.split('-'), ru = `${d} ${MONG[+m - 1]} ${y} года`, dmy = `${d}.${m}.${y}`, cn = `${y}年${m}月${d}日`;
+  const cell = (w, t, o = {}) => W.tc(w, W.p(W.run(t, { sz: 11, f: o.cn ? 'SimSun' : 'Times New Roman' }), { al: o.cn ? 'left' : 'both', after: 0 }));
+  const row = (ru0, cn0) => W.tr(cell(4900, ru0) + cell(5500, cn0, { cn: 1 }), 380);
+  const rows = [
+    ['Коммерческое предложение', '铁路运输报价单'],
+    [`Актуальные тарифные ставки с ${ru} по железнодорожному маршруту ${v.route}`, `自${cn}起，阿腾科里站（Altynkol，出口）至加拉巴站（Galaba，出口）的铁路运输运价如下`],
+    [`Маршрут: ${v.route}`, '运输路线： 阿腾科里站（Altynkol，出口）— 加拉巴站（Galaba，出口）'],
+    [`Тип контейнера: 40 (30) СПС/СПС (не менее ${v.min} ДФЭ)`, `集装箱类型：40（30）自备箱/自备箱（不少于${v.min} TEU）`],
+    ['Класс груза: Грузы сборные (ЕТСНГ 693231 / ГНГ 99920000)', '货物类别：集拼货物（ЕТСНГ编码：693231 / ГНГ编码：99920000）'],
+    [`Ставка за 1 контейнер: ${sp3(v.rate)} USD`, `每个集装箱运价：${cm3(v.rate)}美元`],
+    ['Указанные ставки включают в себя: груженый железнодорожный тариф по территории Казахстана и Узбекистана; сбор за таможенный осмотр перевозимых грузов; сбор за простой вагонов КЖД; перегруз; оформление таможенной транзитной декларации; государственный сбор за оформление таможенной транзитной декларации; оформление ТДТС; предоставление фитинговой платформы.', '上述运价包含以下费用：哈萨克斯坦铁路货车停留费；货物海关查验费用；哈萨克斯坦铁路车辆停留费用；集装箱换装费用；海关过境申报单办理费用；办理海关过境申报单的国家规费；办理ТДТС相关文件的费用；提供集装箱专用铁路平车的费用。'],
+    ['Ставки не включают: дополнительные сборы на станциях отправления и назначения; стоимость терминальной обработки; дополнительные сборы по станции назначения; страхование; штрафы и т. д. Оплата железнодорожного тарифа по территории Афганистана (до Хайратона) производится за счёт грузополучателя.', '上述运价不包含： 始发站及目的站的额外费用；场站操作费用；目的站附加费用；保险费；罚款等。阿富汗境内至海拉顿站（Hairatan）的铁路运费由收货人承担。'],
+    ['Транзитная декларация оформляется на каждый инвойс/грузополучателя. Каждая последующая декларация будет выставлена дополнительно.', '每份商业发票／每位收货人均需单独办理过境申报单。每增加一份过境申报单，将另行收取相应费用。'],
+    [`Ставки действительны с ${dmy} года.`, `上述运价自${cn}起生效。`]];
+  const sign = W.p(W.run('总经理 А. Нурхайдаров\nSinoRail Logistics LLP', { b: true, sz: 12 }), { after: 0 });
+  return docxBlob(
+    W.tbl(W.tr(W.tc(5600, W.p(W.img('rIdLogo', 3000000, 558000), { after: 0 }), { nb: 1 }) + W.tc(4800, W.p(W.run('LLP «SinoRail Logistics»\nBIN: 180540000568\nRepublic of Kazakhstan, Astana,\nMangilik El Ave., 30, office 521\ne-mail: info@sinorail.kz', { sz: 11 }), { after: 0 }), { nb: 1 })), { nb: 1 }) +
+    W.p('', { after: 60 }) + W.tbl(rows.map(([a, b]) => row(a, b)).join('')) + W.p('', { after: 200 }) +
+    W.tbl(W.tr(W.tc(5600, sign, { nb: 1 }) + W.tc(4800, v.stamp ? W.p(W.img('rIdStamp', 1250000, 1517000), { after: 0 }) : W.p('', { after: 0 }), { nb: 1 })), { nb: 1 }),
+    v.stamp ? { rIdLogo: IMG_LOGO, rIdStamp: IMG_STAMP } : { rIdLogo: IMG_LOGO });
+}
+function kpDialog(r) {
+  const ov = el('div', { class: 'mdl' }), box = el('div', { class: 'mbox' }), inp = {};
+  box.append(el('h3', {}, 'Коммерческое предложение'));
+  const defs = { from: r.from, rate: String(nv(r.rate)), route: 'Алтынколь (эксп.) — Галаба (эксп.)', min: '100' }, names = { from: 'Ставки действуют с', rate: 'Ставка за 1 контейнер, USD', route: 'Маршрут', min: 'Не менее, ДФЭ' };
+  const g = el('div', { class: 'mgrid' }); Object.keys(defs).forEach(k => { const i = el('input', { type: k === 'from' ? 'date' : 'text' }); i.value = defs[k]; inp[k] = i; g.append(el('label', {}, el('span', {}, names[k]), i)); }); box.append(g);
+  const st = el('input', { type: 'checkbox', checked: 'checked' }); box.append(el('label', { class: 'row', style: 'margin-top:12px;gap:8px' }, st, 'С печатью и подписью'));
+  const close = () => ov.remove();
+  box.append(el('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' }, el('button', { class: 'btn', onclick: close }, 'Закрыть'), el('button', { class: 'btn pri', onclick: async () => {
+    const v = { from: inp.from.value, rate: nv(inp.rate.value), route: inp.route.value.trim(), min: inp.min.value.trim(), stamp: st.checked };
+    if (!v.from || !v.rate) { say('Укажите дату и ставку'); return; }
+    if (await saveDocx(`Коммерческое предложение с ${isoToDmy(v.from)}.docx`, kpDoc(v))) close(); } }, 'Скачать Word')));
+  ov.append(box); ov.addEventListener('click', e => { if (e.target === ov) close(); }); document.body.append(ov);
+}
+function renderRates() {
+  app.append(el('h2', {}, 'Ставки'));
+  app.append(el('p', { class: 'sub' }, 'Ставка за контейнер, действует с даты. Новая заявка берёт ставку на дату заявки. По строке можно скачать коммерческое предложение.'));
+  const rows = S.rates.slice().sort((a, b) => a.from < b.from ? 1 : -1), tb = el('tbody');
+  rows.forEach(r => {
+    const di = el('input', { type: 'date', class: 'dt', style: 'width:150px' }); di.value = r.from || '';
+    di.addEventListener('change', () => { r.from = di.value; touch(); setTimeout(refresh, 150); });
+    tb.append(el('tr', {}, el('td', {}, di), el('td', {}, numIn(r, 'rate')), el('td', {}, txtIn(r, 'note')), who(r), el('td', {}, el('button', { class: 'x', title: 'Коммерческое предложение (Word)', 'aria-label': 'Коммерческое предложение', style: 'font-size:15px', onclick: () => kpDialog(r) }, '⎙')), el('td', {}, xbtn(() => { if (r._k) DELS.add('rates/' + r._k); S.rates.splice(S.rates.indexOf(r), 1); touch(); go('rates'); }))));
+  });
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, el('span', { style: 'flex:1' }), el('button', { class: 'btn pri', onclick: () => { const l = rows[0]; S.rates.push({ from: today(), rate: l ? nv(l.rate) : '', note: '' }); touch(); go('rates'); } }, '+ Ставка')));
+  app.append(el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Действует с', 'Ставка, USD', 'Заметка', 'Изм.', '', ''].map(h => el('th', {}, h)))), tb)));
+}
+
+
+// ---------- СВОДНАЯ: заявка → контейнеры, ставки, курсы, счета, коды ----------
+function mcalc(c, r) {
+  const cl = nv(c.type === '20' ? r.r20 : r.r40), xr = nv(r.sx), fx = nv(r.fx), fxc = nv(c.fxc) || nv(r.fxc), oth = nv(r.sc) + nv(r.so);
+  const paid = xr * fx, close = fxc ? xr * fxc : 0, comm = cl && xr ? cl - xr - oth : 0;
+  return { cl, xr, paid, close, diff: fxc && fx ? close - paid : 0, oth, comm, commK: comm * (fxc || fx) };
+}
+const MCOLS = [['cl', 'Ставка клиента USD'], ['xr', 'Экспресс USD'], ['fx', 'Курс на дату счёта'], ['paid', 'Экспресс KZT (оплачено)'], ['xin', '№ счёта Экспресс'], ['xdt', 'Дата оплаты'], ['fxc', 'Курс закрытия'], ['close', 'Экспресс KZT по курсу закрытия'], ['diff', 'Курсовая разница KZT'], ['oth', 'Др. поставщик USD'], ['comm', 'Комиссия USD'], ['commK', 'Комиссия KZT (курс закрытия)'], ['cuz', 'Код Узбекистан'], ['ckz', 'Код Казахстан']];
+function renderMaster() {
+  if (autoLink()) say('Контейнеры привязаны к заявкам по КП');
+  app.append(el('h2', {}, 'Сводная таблица'));
+  const led = S.ledger.filter(r => r.req);
+  if (F.cf === undefined) F.cf = '*';
+  const sel = el('select', { class: 'field', 'aria-label': 'Фильтр по заявке' }, el('option', { value: '*' }, 'Все заявки'), el('option', { value: '' }, 'Без заявки'), ...led.map(x => el('option', { value: x._k }, x.req)));
+  sel.value = F.cf; sel.addEventListener('change', () => { F.cf = sel.value; go('sums'); });
+  const q = el('input', { class: 'field', placeholder: 'Найти контейнер', 'aria-label': 'Найти контейнер', value: F.sq || '' });
+  q.addEventListener('input', () => { F.sq = q.value; clearTimeout(q.t); q.t = setTimeout(() => { go('sums'); const i = $('input[aria-label="Найти контейнер"]'); i.focus(); i.setSelectionRange(99, 99); }, 350); });
+  const ta = el('textarea', { 'aria-label': 'Номера контейнеров', placeholder: 'Список контейнеров: выберите заявку выше и вставьте номера' }); ta.style.minHeight = '56px';
+  const addList = (txt) => { const m = txt.match(CRE2) || []; let add = 0, upd = 0; const rq = F.cf === '*' ? '' : F.cf;
+    m.forEach(x => { const n = x.replace(/\s/g, '').toUpperCase(), ex = S.codes.find(c => c.c === n); if (ex) { if (rq && ex.req !== rq) { ex.req = rq; upd++; } } else { S.codes.push({ c: n, req: rq, code: '', note: '', type: '40' }); add++; } });
+    if (!add && !upd) { say('Номера не найдены'); return; } touch(); say(`Добавлено ${add}, перенесено ${upd}`); go('sums'); };
+  const fileIn = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', class: 'hide' });
+  fileIn.addEventListener('change', async () => { if (F.cf === '*' || F.cf === '') { say('Сначала выберите заявку'); fileIn.value = ''; return; }
+    try { const wb = XLSX.read(await fileIn.files[0].arrayBuffer(), { type: 'array' }); let txt = ''; wb.SheetNames.forEach(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }).forEach(r => { txt += r.join(' ') + '\n'; })); addList(txt); } catch (e) { say('Не удалось прочитать файл'); } fileIn.value = ''; });
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, sel, q));
+  app.append(el('div', { class: 'card' }, ta, el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'btn pri', onclick: () => addList(ta.value) }, 'Добавить в заявку'), el('label', { class: 'btn', style: 'cursor:pointer' }, 'Файл списка (xlsx)', fileIn))));
+  const qq = (F.sq || '').trim().toUpperCase().replace(/\s/g, '');
+  const dateIn2 = (o, k) => { const i = el('input', { type: 'date', style: 'min-width:128px' }); i.value = o[k] || ''; i.addEventListener('change', () => { o[k] = i.value; touch(); }); return i; };
+  const hr = el('tr'); ['Заявка / контейнер', 'Тип', ...MCOLS.map(x => x[1]), 'Изм.', ''].forEach(h => hr.append(el('th', { style: 'min-width:92px' }, h)));
+  const tb = el('tbody'), groups = [], foot = {};
+  const groupsData = led.filter(r => F.cf === '*' || F.cf === r._k).map(r => ({ r, list: S.codes.filter(c => c.req === r._k) }));
+  if (F.cf === '*' || F.cf === '') groupsData.push({ r: null, list: S.codes.filter(c => !c.req || !led.find(x => x._k === c.req)) });
+  groupsData.forEach(({ r, list }) => {
+    if (qq) list = list.filter(c => c.c.includes(qq)); if (qq && !list.length) return;
+    list.sort((a, b) => a.c.localeCompare(b.c));
+    const g = { r, rows: [], band: null };
+    if (r) {
+      const tr = el('tr', { class: 'band' }), cells = {};
+      tr.append(el('td', { class: 'l', style: 'font-weight:700' }, r.req, el('span', { class: 'cnt', style: 'font-weight:400;color:var(--muted);margin-left:8px' })), el('td'));
+      MCOLS.forEach(([k]) => { const td = el('td', { 'data-k': k }); cells[k] = td;
+        if (k === 'cl') td.append(numIn(r, 'r40')); else if (k === 'xr') td.append(numIn(r, 'sx')); else if (k === 'fx') td.append(numIn(r, 'fx')); else if (k === 'xin') td.append(txtIn(r, 'xin')); else if (k === 'xdt') td.append(dateIn2(r, 'xdt')); else if (k === 'fxc') td.append(numIn(r, 'fxc')); else if (k === 'oth') td.append(numIn(r, 'sc')); else td.classList.add('calc'); });
+      Object.values(cells).forEach(td => tr.append(td)); tr.append(who(r), el('td'));
+      g.band = { tr, cells }; tb.append(tr);
+    } else if (list.length) tb.append(el('tr', { class: 'band' }, el('td', { class: 'l', style: 'font-weight:700' }, 'Без заявки'), ...Array(MCOLS.length + 3).fill(0).map(() => el('td'))));
+    list.forEach(c => {
+      const tr = el('tr'), cells = {}, ts = el('select', {}, el('option', { value: '20' }, '20GP'), el('option', { value: '40' }, '40HQ')); ts.value = c.type === '20' ? '20' : '40'; ts.style.minWidth = '72px';
+      ts.addEventListener('change', () => { c.type = ts.value; touch(); upd(); });
+      const rs = el('select', {}, el('option', { value: '' }, '—'), ...led.map(x => el('option', { value: x._k }, x.req))); rs.value = c.req || ''; rs.style.minWidth = '110px'; rs.addEventListener('change', () => { c.req = rs.value; touch(); go('sums'); });
+      tr.append(el('td', { class: 'l', style: 'font-weight:600;padding-left:22px' }, c.c), el('td', {}, ts));
+      MCOLS.forEach(([k]) => { const td = el('td'); cells[k] = td; if (k === 'fxc') { const i = numIn(c, 'fxc'); i.placeholder = r && nv(r.fxc) ? String(r.fxc) : ''; td.append(i); } else if (k === 'cuz' || k === 'ckz') td.append(txtIn(c, k)); else td.classList.add('calc'); });
+      Object.values(cells).forEach(td => tr.append(td)); tr.append(who(c), el('td', {}, r ? '' : rs, xbtn(() => { DELS.add('codes/' + c.c); S.codes.splice(S.codes.indexOf(c), 1); touch(); go('sums'); })));
+      g.rows.push({ c, tr, cells }); tb.append(tr);
+    });
+    groups.push(g);
+  });
+  const ft = el('tr', { style: 'font-weight:700' }, el('td', { class: 'l' }, 'Итого'), el('td')); MCOLS.forEach(([k]) => { foot[k] = el('td', { class: 'c' }); ft.append(foot[k]); }); ft.append(el('td'), el('td')); tb.append(ft);
+  const num2 = v => v ? fm(v) : '', T = {};
+  function upd() {
+    MCOLS.forEach(([k]) => T[k] = 0); let tn = 0;
+    groups.forEach(g => {
+      const r = g.r, S2 = { paid: 0, close: 0, diff: 0, comm: 0, commK: 0, oth: 0, cl: 0, xr: 0 };
+      g.rows.forEach(({ c, cells }) => {
+        const x = r ? mcalc(c, r) : { cl: 0, xr: 0, paid: 0, close: 0, diff: 0, oth: 0, comm: 0, commK: 0 };
+        cells.cl.textContent = num2(x.cl); cells.xr.textContent = num2(x.xr); cells.fx.textContent = r && nv(r.fx) ? String(nv(r.fx)) : ''; cells.paid.textContent = num2(x.paid); cells.xin.textContent = r ? r.xin || '' : ''; cells.xdt.textContent = r && r.xdt ? isoToDmy(r.xdt) : '';
+        cells.close.textContent = num2(x.close); cells.diff.textContent = num2(x.diff); cells.diff.classList.toggle('red', x.diff > 0); cells.oth.textContent = num2(x.oth); cells.comm.textContent = num2(x.comm); cells.commK.textContent = num2(x.commK);
+        ['cl', 'xr', 'paid', 'close', 'diff', 'oth', 'comm', 'commK'].forEach(k => S2[k] += x[k]);
+      });
+      if (g.band) { const b = g.band.cells; g.band.tr.querySelector('.cnt').textContent = `${g.rows.length} ктк` + (decl(r) ? ` из ${decl(r)} заявл.` : '') + (r.closed ? ' · закрыта' : '');
+        b.paid.textContent = num2(S2.paid); b.close.textContent = num2(S2.close); b.diff.textContent = num2(S2.diff); b.diff.classList.toggle('red', S2.diff > 0); b.comm.textContent = num2(S2.comm); b.commK.textContent = num2(S2.commK); }
+      ['paid', 'close', 'diff', 'comm', 'commK'].forEach(k => T[k] += S2[k]); tn += g.rows.length;
+    });
+    ['paid', 'close', 'diff', 'comm', 'commK'].forEach(k => foot[k].textContent = num2(T[k])); ft.firstChild.textContent = 'Итого ' + tn + ' ктк';
+  }
+  afterEdit = upd; upd();
+  app.append(el('p', { style: 'color:var(--muted);margin:0 0 8px' }, 'В строке заявки вносятся ставка клиента, ставка Экспресса, курс на дату счёта, номер счёта, дата оплаты, курс закрытия и другой поставщик. Ниже контейнеры: курс закрытия можно задать для отдельного контейнера, а коды вносятся по каждому.'));
+  app.append(el('div', { class: 'scroll sticky1', style: 'max-height:72vh' }, el('table', {}, el('thead', {}, hr), tb)));
+  window.__masterRows = () => groups.flatMap(g => g.rows.map(({ c }) => ({ c, r: g.r })));
+}
+
+
+// ---------- ЗАКРЫТИЕ ПЕРИОДА и выгрузка клиенту ----------
+const reqIso = r => { const m = String(r.req || '').match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+function reqFin(r) {
+  const cs = S.codes.filter(c => c.req === r._k), n = cs.length || shipd(r), sum = { paid: 0, close: 0, diff: 0, oth: 0, comm: 0, commK: 0 };
+  if (cs.length) cs.forEach(c => { const x = mcalc(c, r); for (const k in sum) sum[k] += x[k]; }); else { const x = mcalc({}, r); for (const k in sum) sum[k] = x[k] * n; }
+  const decAmt = nv(r.p20) * nv(r.r20) + nv(r.p40) * nv(r.r40), factAmt = nv(r.s20) * nv(r.r20) + nv(r.s40) * nv(r.r40), inv = nv(r.invSum) || decAmt, paidC = paid(r.invSt) ? inv : 0;
+  return { r, n, cs, iso: reqIso(r), dec: decl(r), shp: shipd(r), und: under(r), inv, paidC, factAmt, over: inv - factAmt, bal: paidC - factAmt, ...sum };
+}
+const inPeriod = (f, from, to) => !f.iso || ((!from || f.iso >= from) && (!to || f.iso <= to));
+function periodRows() { const from = F.pf || '', to = F.pt || ''; return S.ledger.filter(r => r.req).map(reqFin).filter(f => inPeriod(f, from, to)); }
+function renderClose() {
+  app.append(el('h2', {}, 'Закрытие периода'));
+  const rows = periodRows(), T = { dec: 0, shp: 0, inv: 0, paidC: 0, factAmt: 0, bal: 0, paid: 0, close: 0, diff: 0, oth: 0, comm: 0, commK: 0 }; rows.forEach(f => { for (const k in T) T[k] += f[k]; });
+  const di = (k, label) => { const i = el('input', { type: 'date', class: 'field', 'aria-label': label }); i.value = F[k] || ''; i.addEventListener('change', () => { F[k] = i.value; setTimeout(() => go('close'), 100); }); return el('label', { class: 'row', style: 'gap:6px' }, el('span', { style: 'color:var(--muted)' }, label), i); };
+  const fxi = el('input', { type: 'number', step: 'any', class: 'field', placeholder: 'курс', style: 'width:110px', 'aria-label': 'Курс закрытия' }); fxi.value = F.pfx || ''; fxi.addEventListener('input', () => F.pfx = fxi.value);
+  const setClosed = (on) => { const t = today(); let k = 0; rows.forEach(f => { const r = f.r; if (on) { if (!nv(r.fxc) && nv(F.pfx)) r.fxc = Number(F.pfx); r.closed = 1; r.cdt = t; } else { r.closed = ''; r.cdt = ''; } k++; }); touch(); say(on ? `Закрыто заявок: ${k}` : `Открыто заявок: ${k}`); go('close'); };
+  app.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, di('pf', 'с'), di('pt', 'по'), fxi, el('button', { class: 'btn pri', onclick: () => { if (!F.pf || !F.pt) return say('Выберите даты периода: с и по'); if (!rows.length) return say('В периоде нет заявок'); if (!nv(F.pfx) && rows.some(f => !nv(f.r.fxc))) return say('Укажите курс закрытия для заявок без курса'); setClosed(true); } }, 'Закрыть период'), el('button', { class: 'btn', onclick: () => setClosed(false) }, 'Открыть заново'), el('span', { style: 'flex:1' }),
+    el('button', { class: 'ib', title: 'Выгрузка клиенту (Excel)', 'aria-label': 'Выгрузка клиенту', onclick: () => exportClient(rows) }, SVG('<svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>')), el('button', { class: 'btn', onclick: () => exportClose(rows) }, 'Закрытие в Excel')));
+  const tile = (l, v, c = '') => el('div', { class: 'tile ' + c }, el('span', {}, l), el('b', {}, v));
+  app.append(el('div', { class: 'grid4' }, tile('Отгружено / заявлено', `${fm(T.shp)} / ${fm(T.dec)}`), tile('Баланс клиента, USD', fm(T.bal), T.bal < 0 ? 'crit' : ''), tile('Курсовая, KZT', fm(T.diff), T.diff > 0 ? 'crit' : ''), tile('Комиссия, USD', fm(T.comm), T.comm < 0 ? 'crit' : ''), tile('Комиссия, KZT', fm(T.commK), T.commK < 0 ? 'crit' : '')));
+  const H = ['Заявка', 'Заявл.', 'Отгр.', 'Счёт клиенту USD', 'Оплачено USD', 'Факт. стоимость USD', 'Баланс клиента USD', 'Экспресс KZT оплачено', 'Экспресс KZT по закрытию', 'Курсовая KZT', 'Др. поставщик USD', 'Комиссия USD', 'Комиссия KZT', 'Статус'];
+  const tb = el('tbody'), c = (v, red) => el('td', { class: 'c' + (red ? ' red' : '') }, v === '' ? '' : typeof v === 'number' ? (v ? fm(v) : '') : v);
+  rows.forEach(f => tb.append(el('tr', {}, el('td', { class: 'l', style: 'font-weight:600' }, f.r.req), c(f.dec), c(f.shp), c(f.inv), c(f.paidC), c(f.factAmt), c(f.bal, f.bal < 0), c(f.paid), c(f.close), c(f.diff, f.diff > 0), c(f.oth), c(f.comm, f.comm < 0), c(f.commK, f.commK < 0), el('td', { class: 'c' }, f.r.closed ? pill('закрыта ' + isoToDmy(f.r.cdt || ''), 'ok') : pill('открыта')))));
+  tb.append(el('tr', { style: 'font-weight:700' }, el('td', { class: 'l' }, 'Итого ' + rows.length), c(T.dec), c(T.shp), c(T.inv), c(T.paidC), c(T.factAmt), c(T.bal, T.bal < 0), c(T.paid), c(T.close), c(T.diff, T.diff > 0), c(T.oth), c(T.comm, T.comm < 0), c(T.commK, T.commK < 0), el('td')));
+  app.append(el('div', { class: 'scroll sticky1', style: 'max-height:62vh' }, el('table', {}, el('thead', {}, el('tr', {}, ...H.map(h => el('th', { style: 'min-width:90px' }, h)))), tb)));
+  app.append(el('p', { style: 'color:var(--muted);margin:8px 0 0' }, 'Баланс клиента: оплачено минус фактическая стоимость отгруженных контейнеров. Плюс значит переплату клиента (счета выставлены на заявленное количество). Курсовая: по закрытию минус оплачено, плюс значит доплату Экспрессу.'));
+}
+async function saveXlsx(name, wb) { if (typeof XLSX === 'undefined') { say('Не загрузилась библиотека Excel'); return; } await saveDocx(name, new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); }
+const rng2 = () => `${F.pf ? isoToDmy(F.pf) : 'начало'}-${F.pt ? isoToDmy(F.pt) : today().split('-').reverse().join('.')}`;
+function exportClient(rows) {
+  if (typeof XLSX === 'undefined') return say('Не загрузилась библиотека Excel');
+  const wb = XLSX.utils.book_new(), rd = v => Math.round(v * 100) / 100;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Заявка', 'Заявлено, ктк', 'Отгружено, ктк', 'Недоотправка, ктк', 'Ставка 40HQ, USD', 'Счёт клиенту', 'Сумма счёта, USD', 'Оплачено, USD', 'Фактическая стоимость, USD', 'Переплата (недоотправка), USD', 'Баланс клиента, USD'],
+    ...rows.map(f => [f.r.req, f.dec, f.shp, f.und, nv(f.r.r40), f.r.inv || '', rd(f.inv), rd(f.paidC), rd(f.factAmt), rd(f.over), rd(f.bal)]),
+    ['Итого', rows.reduce((s, f) => s + f.dec, 0), rows.reduce((s, f) => s + f.shp, 0), rows.reduce((s, f) => s + f.und, 0), '', '', rd(rows.reduce((s, f) => s + f.inv, 0)), rd(rows.reduce((s, f) => s + f.paidC, 0)), rd(rows.reduce((s, f) => s + f.factAmt, 0)), rd(rows.reduce((s, f) => s + f.over, 0)), rd(rows.reduce((s, f) => s + f.bal, 0))]]), 'Заявки');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Заявка', 'Контейнер', 'Тип', 'Ставка, USD', 'Код Узбекистан', 'Код Казахстан'], ...rows.flatMap(f => f.cs.map(c => [f.r.req, c.c, c.type === '20' ? '20GP' : '40HQ', nv(c.type === '20' ? f.r.r20 : f.r.r40), c.cuz || '', c.ckz || '']))]), 'Контейнеры');
+  saveXlsx(`Сверка клиент ${rng2()}.xlsx`, wb);
+}
+function exportClose(rows) {
+  if (typeof XLSX === 'undefined') return say('Не загрузилась библиотека Excel');
+  const wb = XLSX.utils.book_new(), rd = v => Math.round(v * 100) / 100;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Заявка', 'Дата', 'Заявлено', 'Отгружено', 'Счёт клиенту USD', 'Оплачено USD', 'Факт. стоимость USD', 'Баланс клиента USD', 'Экспресс USD', 'Курс счёта', '№ счёта Экспресс', 'Дата оплаты', 'Курс закрытия', 'Экспресс KZT оплачено', 'Экспресс KZT по закрытию', 'Курсовая KZT', 'Др. поставщик USD', 'Комиссия USD', 'Комиссия KZT', 'Статус'],
+    ...rows.map(f => [f.r.req, f.iso, f.dec, f.shp, rd(f.inv), rd(f.paidC), rd(f.factAmt), rd(f.bal), nv(f.r.sx), nv(f.r.fx), f.r.xin || '', f.r.xdt || '', nv(f.r.fxc), rd(f.paid), rd(f.close), rd(f.diff), rd(f.oth), rd(f.comm), rd(f.commK), f.r.closed ? 'закрыта ' + (f.r.cdt || '') : 'открыта'])]), 'Закрытие');
+  saveXlsx(`Закрытие ${rng2()}.xlsx`, wb);
+}
+
+// ---------- экспорт ----------
+async function exportXlsx() {
+  if (typeof XLSX === 'undefined') { say('Не загрузилась библиотека Excel'); return; }
+  const wb = XLSX.utils.book_new(), rc = RC.filter(c => c[1] !== 'calc');
+  const rq = [rc.map(c => c[2]).concat(S.colsR.map(c => c.n))]; S.reqs.forEach(r => rq.push(rc.map(c => r[c[0]] ?? '').concat(S.colsR.map(c => r[c.k] ?? ''))));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rq), 'Заявки');
+  const cn = [['Контейнер', 'Заявка', 'КП', 'Заход', 'Уход', 'Сут', 'Выпуск', 'Док-ты', 'Дата док-тов', 'Клиенту сообщено', 'Заметка'].concat(S.colsC.map(c => c.n))];
+  S.conts.forEach(c => { const r = reqOf(c.kp); cn.push([c.c, r ? r.id : '', c.kp, c.arr, c.dep, cdays(c), c.st, c.doc, c.docd, c.told, c.note].concat(S.colsC.map(k => c[k.k] ?? ''))); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cn), 'Контейнеры');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryText().split('\n').map(x => [x])), 'Сводка');
+  if (S.ledger.length) { const keys = Object.keys(S0.ledger[0]).filter(k => k !== 'ord'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([keys, ...S.ledger.map(r => keys.map(k => r[k] ?? ''))]), 'Лицевая'); }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Заявка', 'Контейнер', 'Тип', ...MCOLS.map(x => x[1])], ...S.codes.map(c => { const r = S.ledger.find(x => x._k === c.req) || {}, x = mcalc(c, r), rd = v => Math.round(v * 100) / 100; return [r.req || '', c.c, c.type === '20' ? '20GP' : '40HQ', rd(x.cl), rd(x.xr), nv(r.fx), rd(x.paid), r.xin || '', r.xdt || '', nv(c.fxc) || nv(r.fxc), rd(x.close), rd(x.diff), rd(x.oth), rd(x.comm), rd(x.commK), c.cuz || '', c.ckz || '']; })]), 'Сводная');
+  const arr = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  try { const d = await claude.use('downloads'); if (!d) throw 0; await d.save({ filename: `Учет_Sino_${S.rd}.xlsx`, data: new Blob([arr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); say('Файл сохранён'); }
+  catch (e) { say('Скачивание здесь недоступно. Скопируйте сообщение на вкладке «Сводка».'); }
+}
+
+// ---------- запуск ----------
+const TABS = [['sum', 'Сводка', renderSum, () => ''], ['req', 'Заявки', renderReq, () => S.reqs.length], ['cont', 'Контейнеры', renderConts, () => onSt().length], ['money', 'Деньги', renderMoney, () => ''], ['rates', 'Ставки', renderRates, () => S.rates.length], ['led', 'Лицевая', renderLed, () => S.ledger.length], ['sums', 'Сводная', renderMaster, () => S.codes.length || ''], ['close', 'Закрытие', renderClose, () => ''], ['codes', 'Коды', renderCodes, () => '']];
+function go(k) {
+  tab = k; afterEdit = () => {}; $('#nav').innerHTML = ''; app.innerHTML = '';
+  const GR = [['Поезда', ['sum', 'req', 'cont']], ['Финансы', ['money', 'rates', 'led', 'sums', 'close', 'codes']]];
+  GR.forEach(([gn, ks]) => { const g = el('div', { class: 'ng' }, el('i', {}, gn)); TABS.filter(t => ks.includes(t[0])).forEach(t => g.append(el('button', { class: t[0] === k ? 'on' : '', onclick: () => { go(t[0]); scrollTo(0, 0); } }, t[1], t[3]() !== '' && el('span', { class: 'n' }, String(t[3]()))))); $('#nav').append(g); });
+  $('#asof').textContent = S.rd ? 'Данные на ' + fmt(S.rd) : ''; TABS.find(t => t[0] === k)[2](); ss();
+}
+$('#bx').onclick = exportXlsx;
+$('#bo').onclick = () => window.sinoLogout();
+$('#bj').onclick = async () => { try { const j = await window.sinoBackup.exportAll(), d = new Date(), p = n => String(n).padStart(2, '0'); const d0 = await claude.use('downloads'); await d0.save({ filename: `Копия_Sino_${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}.json`, data: new Blob([JSON.stringify(j)], { type: 'application/json' }) }); say('Копия сохранена'); } catch (e) { say('Копия не сохранена: ' + (e.message || e)); } };
+$('#fj').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!confirm(`Загрузить копию: ${j.docs ? j.docs.length : 0} записей? Текущие данные в этих разделах будут заменены.`)) return; const n = await window.sinoBackup.importAll(j); say(`Загружено записей: ${n}`); } catch (er) { say('Не загружено: ' + (er.message || er)); } };
+$('#bh').onclick = () => { const l = $('#legend'), o = l.classList.toggle('hide'); $('#bh').setAttribute('aria-expanded', String(!o)); };
+document.addEventListener('click', e => { if (!e.target.closest('#legend,#bh')) { $('#legend').classList.add('hide'); $('#bh').setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#legend').classList.add('hide'); });
+boot();
+</script>
+</body>
+</html>
