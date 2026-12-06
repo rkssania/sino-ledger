@@ -82,6 +82,9 @@
   const DL = { save: async ({ filename, data }) => { const b = data instanceof Blob ? data : new Blob([data]), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return { status: 'saved' }; } };
   window.claude = { use: async n => { if (n === 'downloads') return DL; await userReady; return n === 'db' ? DB : n === 'user' ? USER : null; } };
 
+  // ---------- журнал изменений (таблица audit_log, пишется триггером в базе) ----------
+  window.sinoHistory = { async load(limit, before) { let q = sb.from('audit_log').select('hid,at,op,coll,id,label,email,old,new').order('hid', { ascending: false }).limit(limit || 200); if (before) q = q.lt('hid', before); const { data, error } = await q; if (error) throw error; return data; } };
+
   // ---------- резервная копия ----------
   window.sinoBackup = {
     async exportAll() { const out = []; let from = 0; for (;;) { const { data, error } = await sb.from(T).select('coll,id,data').order('coll').order('id').range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; from += 1000; } return { app: 'sino', v: 1, at: new Date().toISOString(), docs: out.filter(r => r.coll !== 'profiles') }; },

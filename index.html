@@ -1241,11 +1241,55 @@ async function exportXlsx() {
   catch (e) { say('Скачивание здесь недоступно. Скопируйте сообщение на вкладке «Сводка».'); }
 }
 
+// ---------- журнал изменений ----------
+const HCOLL = { reqs: 'Заявки', conts: 'Контейнеры', ledger: 'Лицевая', codes: 'Коды', rates: 'Ставки', meta: 'Настройки' };
+const HOP = { INSERT: ['Добавил', 'ok'], UPDATE: ['Изменил', 'info'], DELETE: ['Удалил', 'crit'] };
+const HF = { id: '№ заявки', dz: 'Дата заявки', ds: 'Отправка из КНР', dest: 'Станция', kp: 'КП', plan: 'План', fact: 'Факт', status: 'Статус', note: 'Примечание', inv: '№ счёта клиенту', ktz: 'Счёт КТЖ', payc: 'Оплата клиента', paye: 'Оплачено Экспрессу', usd: 'Закрыто клиенту USD', kzt: 'Закрыто Экспрессу тенге', instr: 'Инструкция', arrd: 'Прибыл', rf: 'Код от', rt: 'Код до',
+  c: 'Контейнер', arr: 'Заход', dep: 'Уход', st: 'Статус', doc: 'Документы', docd: 'Дата док-тов', told: 'Клиенту сообщено', type: 'Тип', req: 'Заявка', code: 'Код', cuz: 'Код Узбекистан', ckz: 'Код Казахстан',
+  sx: 'Экспресс USD', fx: 'Курс на дату счёта', fxc: 'Курс закрытия', sc: 'Др. поставщик USD', so: 'Прочее', xin: '№ счёта Экспресс', xdt: 'Дата оплаты', closed: 'Закрыта', cdt: 'Дата закрытия', from: 'С даты', rate: 'Ставка', r20: 'Ставка 20', r40: 'Ставка 40' };
+const hv = v => v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v).slice(0, 40) : String(v).length > 40 ? String(v).slice(0, 40) + '…' : String(v);
+const HSKIP = new Set(['_k', 'ord', 'ts']);
+let HST = { rows: null, err: '', more: false, loading: false };
+async function histLoad(reset) {
+  if (!window.sinoHistory) { HST.err = 'Журнал работает только на сайте с общей базой.'; HST.rows = []; return; }
+  if (HST.loading) return; HST.loading = true;
+  try { const before = reset || !HST.rows || !HST.rows.length ? null : HST.rows[HST.rows.length - 1].hid, r = await window.sinoHistory.load(200, before); HST.rows = reset || !HST.rows ? r : HST.rows.concat(r); HST.more = r.length === 200; HST.err = ''; }
+  catch (e) { HST.err = /audit_log|relation|schema cache|does not exist/i.test(String(e.message || e)) ? 'Журнал ещё не включён: выполните SQL из файла sql/audit.sql в Supabase (SQL Editor).' : 'Не удалось загрузить журнал: ' + (e.message || e); HST.rows = HST.rows || []; }
+  HST.loading = false; if (tab === 'hist') go('hist');
+}
+function histWhat(h) {
+  const o = h.old || {}, n = h.new || {};
+  if (h.op === 'INSERT') { const ks = Object.keys(n).filter(k => !HSKIP.has(k) && n[k] !== '' && n[k] !== null).slice(0, 3); return ks.length ? ks.map(k => (HF[k] || k) + ': ' + hv(n[k])).join('; ') : 'новая запись'; }
+  if (h.op === 'DELETE') { const ks = Object.keys(o).filter(k => !HSKIP.has(k) && o[k] !== '' && o[k] !== null).slice(0, 3); return ks.length ? ks.map(k => (HF[k] || k) + ': ' + hv(o[k])).join('; ') : 'запись удалена'; }
+  const ks = [...new Set([...Object.keys(o), ...Object.keys(n)])].filter(k => !HSKIP.has(k));
+  return ks.length ? ks.slice(0, 5).map(k => (HF[k] || k) + ': ' + hv(o[k]) + ' → ' + hv(n[k])).join('; ') + (ks.length > 5 ? ` (+${ks.length - 5})` : '') : 'служебное изменение';
+}
+function renderHist() {
+  app.append(el('h2', {}, 'История изменений'));
+  if (HST.rows === null) { histLoad(true); app.append(el('div', { class: 'card empty' }, 'Загрузка…')); return; }
+  const rows = HST.rows, users = [...new Set(rows.map(r => r.email || ''))].filter(Boolean);
+  F.hu = F.hu || ''; F.hc = F.hc || ''; F.hq = F.hq || '';
+  const su = el('select', { class: 'field', 'aria-label': 'Кто' }, el('option', { value: '' }, 'Все сотрудники'), ...users.map(u => el('option', { value: u }, u))); su.value = F.hu;
+  const sc = el('select', { class: 'field', 'aria-label': 'Раздел' }, el('option', { value: '' }, 'Все разделы'), ...Object.entries(HCOLL).map(([k, v]) => el('option', { value: k }, v))); sc.value = F.hc;
+  const q = el('input', { class: 'field', placeholder: 'Найти (заявка, контейнер, значение)', 'aria-label': 'Поиск', value: F.hq });
+  su.onchange = () => { F.hu = su.value; go('hist'); }; sc.onchange = () => { F.hc = sc.value; go('hist'); };
+  q.addEventListener('input', () => { F.hq = q.value; clearTimeout(q.t); q.t = setTimeout(() => { go('hist'); const i = $('input[aria-label="Поиск"]'); i && (i.focus(), i.setSelectionRange(i.value.length, i.value.length)); }, 300); });
+  app.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, su, sc, q, el('span', { style: 'flex:1' }), el('button', { class: 'btn', onclick: () => { HST.rows = null; go('hist'); } }, 'Обновить')));
+  if (HST.err) app.append(el('div', { class: 'card', style: 'color:var(--crit)' }, HST.err));
+  const qq = F.hq.trim().toLowerCase();
+  const list = rows.filter(r => (!F.hu || r.email === F.hu) && (!F.hc || r.coll === F.hc) && (!qq || (String(r.label || '') + ' ' + histWhat(r)).toLowerCase().includes(qq)));
+  const pd = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const tb = el('tbody');
+  list.forEach(r => { const op = HOP[r.op] || [r.op, '']; tb.append(el('tr', {}, el('td', { class: 'l', style: 'white-space:nowrap' }, pd.format(new Date(r.at))), el('td', { class: 'l' }, r.email || 'панель Supabase'), el('td', {}, pill(op[0], op[1])), el('td', { class: 'l' }, HCOLL[r.coll] || r.coll), el('td', { class: 'l' }, r.label || ''), el('td', { class: 'l', style: 'max-width:520px;white-space:normal;word-break:break-word' }, histWhat(r)))); });
+  app.append(el('div', { class: 'card', style: 'padding:0;overflow:auto' }, list.length ? el('table', { class: 'stbl' }, el('thead', {}, el('tr', {}, ...['Когда', 'Кто', 'Действие', 'Раздел', 'Запись', 'Что изменилось'].map(h => el('th', {}, h)))), tb) : el('div', { class: 'empty', style: 'padding:16px' }, HST.err ? '' : 'Записей нет')));
+  if (HST.more) app.append(el('div', { style: 'text-align:center;margin:10px' }, el('button', { class: 'btn', onclick: () => histLoad(false) }, 'Показать ещё')));
+}
+
 // ---------- запуск ----------
-const TABS = [['sum', 'Сводка', renderSum, () => ''], ['req', 'Заявки', renderReq, () => S.reqs.length], ['cont', 'Контейнеры', renderConts, () => onSt().length], ['money', 'Деньги', renderMoney, () => ''], ['rates', 'Ставки', renderRates, () => S.rates.length], ['led', 'Лицевая', renderLed, () => S.ledger.length], ['sums', 'Сводная', renderMaster, () => S.codes.length || ''], ['close', 'Закрытие', renderClose, () => ''], ['codes', 'Коды', renderCodes, () => '']];
+const TABS = [['sum', 'Сводка', renderSum, () => ''], ['req', 'Заявки', renderReq, () => S.reqs.length], ['cont', 'Контейнеры', renderConts, () => onSt().length], ['money', 'Деньги', renderMoney, () => ''], ['rates', 'Ставки', renderRates, () => S.rates.length], ['led', 'Лицевая', renderLed, () => S.ledger.length], ['sums', 'Сводная', renderMaster, () => S.codes.length || ''], ['close', 'Закрытие', renderClose, () => ''], ['codes', 'Коды', renderCodes, () => ''], ['hist', 'История', renderHist, () => '']];
 function go(k) {
   tab = k; afterEdit = () => {}; $('#nav').innerHTML = ''; app.innerHTML = '';
-  const GR = [['Поезда', ['sum', 'req', 'cont']], ['Финансы', ['money', 'rates', 'led', 'sums', 'close', 'codes']]];
+  const GR = [['Поезда', ['sum', 'req', 'cont']], ['Финансы', ['money', 'rates', 'led', 'sums', 'close', 'codes']], ['Журнал', ['hist']]];
   GR.forEach(([gn, ks]) => { const g = el('div', { class: 'ng' }, el('i', {}, gn)); TABS.filter(t => ks.includes(t[0])).forEach(t => g.append(el('button', { class: t[0] === k ? 'on' : '', onclick: () => { go(t[0]); scrollTo(0, 0); } }, t[1], t[3]() !== '' && el('span', { class: 'n' }, String(t[3]()))))); $('#nav').append(g); });
   $('#asof').textContent = S.rd ? 'Данные на ' + fmt(S.rd) : ''; TABS.find(t => t[0] === k)[2](); ss();
 }
